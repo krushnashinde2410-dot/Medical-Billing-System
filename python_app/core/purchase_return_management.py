@@ -927,7 +927,7 @@ class PurchaseReturnManagementEngine:
     @classmethod
     def create_purchase_return(
         cls,
-        db: DatabaseAdapter,
+        db: JSONDatabase,,
         data: Dict[str, Any],
         current_user: Optional[Dict[str, Any]] = None
     ) -> PurchaseReturn:
