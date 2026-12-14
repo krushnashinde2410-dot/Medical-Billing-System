@@ -1,0 +1,47 @@
+{
+  "database": {
+    "uri": "mongodb://localhost:27017",
+    "databaseName": "medical_shop",
+    "connectionTimeoutMs": 5000,
+    "maxPoolSize": 20,
+    "minPoolSize": 2
+  },
+  "shop": {
+    "name": "Aarogyam Pharmacy & Medical Store",
+    "address": "101 Health Avenue, Pune, MH 411038",
+    "phone": "+91 98765 43210",
+    "email": "contact@aarogyampharma.com",
+    "gstin": "27ABCDE1234F1Z5",
+    "drugLicense": "MH-PUN-123456 / MH-PUN-789012",
+    "footerMessage": "Wishing you good health! Keep medicines out of reach of children."
+  },
+  "billing": {
+    "invoicePrefix": "INV-2026-",
+    "taxMode": "INCLUSIVE",
+    "defaultGSTRate": 12.0,
+    "roundOff": true,
+    "defaultPaymentMode": "CASH",
+    "allowNegativeStock": false,
+    "fefoEnabled": true
+  },
+  "inventory": {
+    "defaultLowStockThreshold": 15,
+    "expiryWarningDaysTier1": 7,
+    "expiryWarningDaysTier2": 30,
+    "expiryWarningDaysTier3": 60,
+    "expiryWarningDaysTier4": 90
+  },
+  "printer": {
+    "type": "THERMAL_80MM",
+    "paperWidthMm": 80,
+    "copies": 1,
+    "autoPrintOnSave": true,
+    "printerName": ""
+  },
+  "security": {
+    "sessionTimeoutMinutes": 30,
+    "passwordMinLength": 6,
+    "lockoutAttempts": 5,
+    "requireAdminApprovalForRefunds": true
+  }
+}

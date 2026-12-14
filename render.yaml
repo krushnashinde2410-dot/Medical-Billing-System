@@ -1,0 +1,10 @@
+﻿services:
+  - type: web
+    name: aarogyam-medical-cloud-api
+    env: node
+    plan: free
+    buildCommand: 
+ startCommand:  node server/server.js
+ envVars:
+ - key: PORT
+ value: 8080

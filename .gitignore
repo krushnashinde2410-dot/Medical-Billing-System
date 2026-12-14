@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.env
+venv/
+.venv/
+node_modules/
+frontend/dist/
+backups/
+data/
+receipts/
+reports/
+*.log

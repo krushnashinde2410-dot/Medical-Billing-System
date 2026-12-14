@@ -1,0 +1,8 @@
+# Aarogyam Medical Billing & POS System Dependencies
+# Full-Stack Web: Python FastAPI Backend + React.js Frontend
+fastapi>=0.115.0
+uvicorn>=0.32.0
+pydantic>=2.10.0
+PyJWT>=2.10.0
+requests>=2.31.0
+python-multipart>=0.0.9
