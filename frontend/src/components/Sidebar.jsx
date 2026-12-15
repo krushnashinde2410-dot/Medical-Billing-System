@@ -14,7 +14,7 @@ import { MENU_CATEGORIES, CATEGORY_COLORS, getSortedMenus } from '../config/kmen
 import GlobalModalPortal from './GlobalModalPortal';
 
 export default function Sidebar({ isOpen, onClose, currentTab, currentSubTab, setTab }) {
-  const { user } = useAuth();
+  const { user, billingOpeningPolicy } = useAuth();
   const { isModuleEnabled, canViewMenu } = useModules();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -32,7 +32,17 @@ export default function Sidebar({ isOpen, onClose, currentTab, currentSubTab, se
     .map((item) => {
       if (!canViewMenu(item)) return null;
 
-      const visibleSubmenus = (item.submenus || []).filter((sub) => canViewMenu(sub));
+      const visibleSubmenus = (item.submenus || []).filter((sub) => {
+        if (!canViewMenu(sub)) return false;
+        if (
+          sub.id === 'menu_billing_create' &&
+          billingOpeningPolicy &&
+          !(billingOpeningPolicy.allowedMethods || []).includes('direct_billing')
+        ) {
+          return false;
+        }
+        return true;
+      });
 
       if (!searchQuery.trim()) {
         return { ...item, visibleSubmenus };

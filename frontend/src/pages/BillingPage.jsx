@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { api } from '../api';
+import { useAuth } from '../context/AuthContext';
 import { useBilling } from '../context/BillingContext';
 import { useContextShortcuts } from '../context/ShortcutContext';
 import { posSound } from '../utils/sound';
@@ -7,7 +8,7 @@ import { useModules } from '../context/ModuleContext';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import { generateQRCodeSVG } from '../utils/qr';
 
-// Modals
+// Modals & Opening Flows
 import TaxBifurcationModal from '../components/TaxBifurcationModal';
 import ProductInfoModal from '../components/ProductInfoModal';
 import RegularMedicinesModal from '../components/RegularMedicinesModal';
@@ -20,6 +21,9 @@ import GlobalModalPortal from '../components/GlobalModalPortal';
 import BillingHistoryView from '../components/BillingHistoryView';
 import BillingReportsView from '../components/BillingReportsView';
 import InvoiceDetailModal from '../components/InvoiceDetailModal';
+import BillingMethodSelector from '../components/BillingMethodSelector';
+import PatientFirstStep from '../components/PatientFirstStep';
+import BillingDashboardView from '../components/BillingDashboardView';
 
 import {
   Search,
@@ -57,7 +61,12 @@ import {
   MapPin,
   Mail,
   Edit2,
-  TrendingUp
+  TrendingUp,
+  LayoutGrid,
+  ShieldAlert,
+  RefreshCw,
+  ArrowLeft,
+  UserCheck
 } from 'lucide-react';
 
 function convertNumberToIndianWords(num) {
@@ -79,7 +88,8 @@ function convertNumberToIndianWords(num) {
   return words + ' Only';
 }
 
-export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleForPrint, onOpenAI, initialView = null, navTs = 0 }) {
+export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleForPrint, onOpenAI, onOpenReturns, initialView = null, navTs = 0 }) {
+  const { billingOpeningPolicy, refreshBillingOpeningPolicy } = useAuth();
   const { canOpenWindow, hasPermission } = useModules();
   const canCreateBill = canOpenWindow(WINDOW_IDS.CREATE_BILL) && hasPermission('billing', 'add');
   const canViewHistory = canOpenWindow(WINDOW_IDS.BILL_LIST);
@@ -175,17 +185,13 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
   const [cashTendered, setCashTendered] = useState('');
   const [autoPrint, setAutoPrint] = useState(true);
 
-  // Top View Navigation
-  const [billingView, setBillingView] = useState(initialView || 'pos'); // 'pos' | 'history' | 'reports'
+  // Top View Navigation & Admin-Controlled Billing Opening Policy State
+  const [billingView, setBillingView] = useState('resolving'); // 'resolving' | 'blocked' | 'selector' | 'patient_first' | 'dashboard' | 'pos' | 'history' | 'reports'
+  const [activeOpeningMethod, setActiveOpeningMethod] = useState(null); // 'direct_billing' | 'patient_first' | 'billing_dashboard'
+  const [busyMethodId, setBusyMethodId] = useState(null);
+  const [patientFirstNewPrefill, setPatientFirstNewPrefill] = useState('');
 
-  useEffect(() => {
-    if (!initialView) return;
-    if (initialView === 'pos' && canCreateBill) setBillingView('pos');
-    else if (initialView === 'history' && canViewHistory) setBillingView('history');
-    else if (initialView === 'reports' && canViewReports) setBillingView('reports');
-  }, [initialView, navTs, canCreateBill, canViewHistory, canViewReports]);
-
-  // Three Billing Methods State
+  // Three Billing Methods State (Patient selection modes inside POS)
   const [billingMethod, setBillingMethod] = useState('method_b'); // 'method_a' (Existing) | 'method_b' (Walk-in) | 'method_c' (New Patient)
   const [billPatientName, setBillPatientName] = useState('Walk-in Customer');
   const [billPatientPhone, setBillPatientPhone] = useState('');
@@ -207,6 +213,95 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
   const barcodeInputRef = useRef(null);
   const discountInputRef = useRef(null);
   const qtyInputRefs = useRef([]);
+
+  const allowedOpeningMethods = billingOpeningPolicy?.allowedMethods || [];
+  const canUseDirectBilling = allowedOpeningMethods.includes('direct_billing');
+  const canUsePatientFirst = allowedOpeningMethods.includes('patient_first');
+  const canUseBillingDashboard = allowedOpeningMethods.includes('billing_dashboard');
+  const canSwitchOpeningMethod = allowedOpeningMethods.length > 1;
+
+  const activateOpeningMethod = useCallback(async (methodId, verifyBackend = true) => {
+    if (verifyBackend) {
+      setBusyMethodId(methodId);
+      try {
+        await api.authorizeBillingOpeningMethod(methodId);
+      } catch (err) {
+        posSound.playWarning();
+        setActiveUserToast(err.message || 'This billing opening method is disabled for your role.');
+        setTimeout(() => setActiveUserToast(''), 3500);
+        await refreshBillingOpeningPolicy();
+        return false;
+      } finally {
+        setBusyMethodId(null);
+      }
+    }
+
+    setActiveOpeningMethod(methodId);
+    if (methodId === 'direct_billing') {
+      setBillingView('pos');
+      setTimeout(() => searchInputRef.current?.focus(), 60);
+    } else if (methodId === 'patient_first') {
+      setBillingMethod('method_a');
+      setCustomer(null);
+      setCustSearch('');
+      setBillPatientName('');
+      setBillPatientPhone('');
+      setBillPatientAddress('');
+      setBillingView('patient_first');
+    } else if (methodId === 'billing_dashboard') {
+      setBillingView('dashboard');
+    }
+    return true;
+  }, [refreshBillingOpeningPolicy, setCustomer]);
+
+  // Refresh policy on mount and whenever Billing navigation is triggered
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const latestPolicy = await refreshBillingOpeningPolicy();
+      const policy = latestPolicy || billingOpeningPolicy;
+      if (!active || !policy) return;
+
+      if (!policy.canAccessBilling || policy.resolution === 'blocked') {
+        setActiveOpeningMethod(null);
+        setBillingView('blocked');
+        return;
+      }
+
+      const allowed = policy.allowedMethods || [];
+
+      if (initialView === 'history' && canViewHistory) {
+        setBillingView('history');
+        return;
+      }
+      if (initialView === 'reports' && canViewReports) {
+        setBillingView('reports');
+        return;
+      }
+      if (initialView === 'pos') {
+        if (allowed.includes('direct_billing')) {
+          await activateOpeningMethod('direct_billing', true);
+          return;
+        }
+        posSound.playWarning();
+        setActiveUserToast('Direct Billing is disabled by administrator settings.');
+        setTimeout(() => setActiveUserToast(''), 3500);
+      }
+
+      if (policy.resolution === 'direct' && policy.targetMethod) {
+        await activateOpeningMethod(policy.targetMethod, false);
+      } else if (policy.resolution === 'selector') {
+        setActiveOpeningMethod(null);
+        setBillingView('selector');
+      } else {
+        setActiveOpeningMethod(null);
+        setBillingView('blocked');
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [navTs, initialView, canViewHistory, canViewReports]);
 
   // Filtered customer/doctor lists for smart search
   const filteredCustomers = custSearch.trim()
@@ -489,6 +584,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         grandTotal: grandTotal,
         paidAmount: grandTotal,
         notes: isPerforma ? 'PERFORMA / ESTIMATE INVOICE' : notes || '',
+        openingMethod: activeOpeningMethod || 'direct_billing',
         items: cartItems.map((item) => ({
           medicineId: item.medicineId || item.id,
           medicineName: item.medicineName || item.name,
@@ -512,6 +608,12 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         posSound.playSuccess();
         clearCart();
         setIsCheckoutModalOpen(false);
+        if (activeOpeningMethod === 'patient_first') {
+          setBillPatientName('');
+          setBillPatientPhone('');
+          setBillPatientAddress('');
+          setBillingView('patient_first');
+        }
         if (autoPrint) {
           const invRef = res.sale.invoiceNumber || res.sale.id;
           api.openPdfDirect(api.getSalePdfUrl(invRef, false), `Tax_Invoice_${invRef}.pdf`).catch((e) => {
@@ -578,6 +680,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         grandTotal: grandTotal,
         paidAmount: actualPaid,
         notes: isPerforma ? 'PERFORMA / ESTIMATE INVOICE' : notes || '',
+        openingMethod: activeOpeningMethod || 'direct_billing',
         items: cartItems.map((item) => ({
           medicineId: item.medicineId || item.id,
           medicineName: item.medicineName || item.name,
@@ -602,6 +705,17 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         posSound.playSuccess();
         clearCart();
         setIsCheckoutModalOpen(false);
+        if (billingMethod === 'method_c' && createPatient) {
+          api.getCustomers().then((cr) => {
+            if (cr?.success) setCustomers(cr.customers || []);
+          }).catch(() => {});
+        }
+        if (activeOpeningMethod === 'patient_first') {
+          setBillPatientName('');
+          setBillPatientPhone('');
+          setBillPatientAddress('');
+          setBillingView('patient_first');
+        }
         if (autoPrint) {
           const invRef = res.sale.invoiceNumber || res.sale.id;
           api.openPdfDirect(api.getSalePdfUrl(invRef, false), `Tax_Invoice_${invRef}.pdf`).catch((e) => {
@@ -672,9 +786,13 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
           setSearchQuery('');
           setSearchResults([]);
           setCustSearch('');
-          setActiveDropdown('patient');
-          custSearchRef.current?.focus();
-          custSearchRef.current?.select();
+          if (activeOpeningMethod === 'patient_first') {
+            setBillingView('patient_first');
+          } else {
+            setActiveDropdown('patient');
+            custSearchRef.current?.focus();
+            custSearchRef.current?.select();
+          }
         }
       },
       'billing.patient_search': () => {
@@ -736,6 +854,12 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         }
       },
       'billing.walkin_billing': () => {
+        if (activeOpeningMethod === 'patient_first' && !canUseDirectBilling) {
+          posSound.playWarning();
+          setActiveUserToast('Walk-in billing is disabled in Patient First mode.');
+          setTimeout(() => setActiveUserToast(''), 3000);
+          return;
+        }
         posSound.playClick();
         setBillingMethod('method_b');
         setCustomer(null);
@@ -913,13 +1037,54 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
 
       {/* Top Station View Switcher Header */}
       <div className="bg-white border-b border-slate-200/90 px-4 py-2 shrink-0 flex items-center justify-between shadow-2xs">
-        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
-          {canCreateBill && (
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          {canSwitchOpeningMethod && billingView !== 'selector' && billingView !== 'blocked' && (
             <button
               type="button"
-              onClick={() => setBillingView('pos')}
+              onClick={() => {
+                posSound.playClick();
+                setActiveOpeningMethod(null);
+                setBillingView('selector');
+              }}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 text-slate-700 hover:bg-white hover:text-slate-900"
+            >
+              <LayoutGrid className="w-3.5 h-3.5 text-slate-500" />
+              <span>Methods</span>
+            </button>
+          )}
+          {activeOpeningMethod === 'billing_dashboard' && billingView !== 'dashboard' && canUseBillingDashboard && (
+            <button
+              type="button"
+              onClick={() => {
+                posSound.playClick();
+                setBillingView('dashboard');
+              }}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-violet-50 text-violet-800 border border-violet-200"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Dashboard</span>
+            </button>
+          )}
+          {canCreateBill && (canUseDirectBilling || activeOpeningMethod === 'billing_dashboard' || activeOpeningMethod === 'patient_first') && (
+            <button
+              type="button"
+              onClick={() => {
+                if (activeOpeningMethod === 'patient_first' && !canUseDirectBilling) {
+                  if (customer) {
+                    setBillingView('pos');
+                  } else {
+                    setBillingView('patient_first');
+                  }
+                  return;
+                }
+                if (activeOpeningMethod === 'billing_dashboard' && !canUseDirectBilling) {
+                  setBillingView('pos');
+                  return;
+                }
+                activateOpeningMethod('direct_billing', true);
+              }}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
-                billingView === 'pos'
+                billingView === 'pos' || billingView === 'patient_first'
                   ? 'bg-white text-teal-800 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
@@ -928,7 +1093,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
               <span>{getWindowTitle(WINDOW_IDS.CREATE_BILL, 'Create Bill')}</span>
             </button>
           )}
-          {canViewHistory && (
+          {canViewHistory && billingView !== 'blocked' && (
             <button
               type="button"
               onClick={() => setBillingView('history')}
@@ -942,7 +1107,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
               <span>{getWindowTitle(WINDOW_IDS.BILL_LIST, 'Bill List')}</span>
             </button>
           )}
-          {canViewReports && (
+          {canViewReports && billingView !== 'blocked' && (
             <button
               type="button"
               onClick={() => setBillingView('reports')}
@@ -983,12 +1148,93 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         </div>
       </div>
 
+      {billingView === 'resolving' && (
+        <div className="flex-1 flex items-center justify-center text-slate-500 text-xs font-bold gap-2">
+          <RefreshCw className="w-4 h-4 animate-spin text-emerald-600" />
+          <span>Loading Billing Configuration...</span>
+        </div>
+      )}
+
+      {billingView === 'blocked' && (
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-rose-200 shadow-sm text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-black text-slate-900">Billing Access Restricted</h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              {billingOpeningPolicy?.reason || 'No billing opening methods are currently enabled for your role. Contact an administrator.'}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {billingView === 'selector' && (
+        <BillingMethodSelector
+          methods={billingOpeningPolicy?.methods || []}
+          role={billingOpeningPolicy?.role || ''}
+          busyMethodId={busyMethodId}
+          onSelectMethod={(methodId) => activateOpeningMethod(methodId, true)}
+        />
+      )}
+
+      {billingView === 'patient_first' && (
+        <PatientFirstStep
+          customers={customers}
+          canAddPatient={billingOpeningPolicy?.capabilities?.canAddPatients !== false}
+          canSwitchMethod={canSwitchOpeningMethod}
+          onSwitchMethod={() => {
+            setActiveOpeningMethod(null);
+            setBillingView('selector');
+          }}
+          onSelectPatient={(c) => {
+            setBillingMethod('method_a');
+            handleSelectCustomer(c);
+            setBillingView('pos');
+          }}
+          onOpenNewPatient={(prefill) => {
+            setPatientFirstNewPrefill(prefill || '');
+            setEditingCustomer(null);
+            setIsNewCustomerModalOpen(true);
+          }}
+        />
+      )}
+
+      {billingView === 'dashboard' && (
+        <BillingDashboardView
+          capabilities={billingOpeningPolicy?.capabilities || {}}
+          canSwitchMethod={canSwitchOpeningMethod}
+          onSwitchMethod={() => {
+            setActiveOpeningMethod(null);
+            setBillingView('selector');
+          }}
+          onNewBilling={() => {
+            setBillingView('pos');
+            setTimeout(() => searchInputRef.current?.focus(), 60);
+          }}
+          onExistingBills={() => setBillingView('history')}
+          onReturnRefund={() => {
+            if (onOpenReturns) onOpenReturns();
+          }}
+        />
+      )}
+
       {billingView === 'history' && (
         <BillingHistoryView
           onSelectSaleForPrint={onSelectSaleForPrint}
-          onOpenPos={() => setBillingView('pos')}
+          onOpenPos={() => {
+            if (canUseDirectBilling || activeOpeningMethod === 'billing_dashboard') {
+              setBillingView('pos');
+            } else if (canUsePatientFirst) {
+              activateOpeningMethod('patient_first', true);
+            } else {
+              setBillingView('selector');
+            }
+          }}
           onInitiateReturn={(type, invNo) => {
-            if (onSelectSaleForPrint) {
+            if (onOpenReturns) {
+              onOpenReturns(type, invNo);
+            } else if (onSelectSaleForPrint) {
               onSelectSaleForPrint({ invoiceNumber: invNo });
             }
           }}
@@ -1003,6 +1249,26 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* Top Station Header / Customer & Voucher Metadata Strip */}
           <div className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 py-2.5 shrink-0 shadow-2xs space-y-2.5 relative z-30">
+            {activeOpeningMethod === 'patient_first' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs">
+                <div className="flex items-center gap-2 text-blue-900 font-bold">
+                  <UserCheck className="w-4 h-4 text-blue-600" />
+                  <span>
+                    Patient First Mode: {customer ? `${customer.name} (${customer.customerId || customer.id})` : 'Select Patient'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    posSound.playClick();
+                    setBillingView('patient_first');
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition"
+                >
+                  Change Patient
+                </button>
+              </div>
+            )}
             {/* ── Patient Billing Methods & Information ── */}
             <div className="flex flex-wrap items-start gap-3">
               {/* Patient Selection Box */}
@@ -1025,43 +1291,47 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
                     <span>Method A: Existing Patient (F2)</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBillingMethod('method_b');
-                      setCustomer(null);
-                      setBillPatientName('Walk-in Customer');
-                      setBillPatientPhone('');
-                      setBillPatientAddress('');
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${
-                      billingMethod === 'method_b'
-                        ? 'bg-white text-amber-800 shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Receipt className="w-3 h-3 text-amber-600" />
-                    <span>Method B: Walk-in / Unregistered</span>
-                  </button>
+                  {!(activeOpeningMethod === 'patient_first' && !canUseDirectBilling) && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBillingMethod('method_b');
+                          setCustomer(null);
+                          setBillPatientName('Walk-in Customer');
+                          setBillPatientPhone('');
+                          setBillPatientAddress('');
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${
+                          billingMethod === 'method_b'
+                            ? 'bg-white text-amber-800 shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        <Receipt className="w-3 h-3 text-amber-600" />
+                        <span>Method B: Walk-in / Unregistered</span>
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBillingMethod('method_c');
-                      setCustomer(null);
-                      setBillPatientName('');
-                      setBillPatientPhone('');
-                      setBillPatientAddress('');
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${
-                      billingMethod === 'method_c'
-                        ? 'bg-white text-blue-800 shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Plus className="w-3 h-3 text-blue-600" />
-                    <span>Method C: New Patient Entry</span>
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBillingMethod('method_c');
+                          setCustomer(null);
+                          setBillPatientName('');
+                          setBillPatientPhone('');
+                          setBillPatientAddress('');
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${
+                          billingMethod === 'method_c'
+                            ? 'bg-white text-blue-800 shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        <Plus className="w-3 h-3 text-blue-600" />
+                        <span>Method C: New Patient Entry</span>
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 {/* METHOD A: SEARCH EXISTING REGISTERED PATIENT */}
@@ -2320,11 +2590,20 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         onClose={() => {
           setIsNewCustomerModalOpen(false);
           setEditingCustomer(null);
+          setPatientFirstNewPrefill('');
         }}
         customer={editingCustomer}
         doctors={doctors}
-        initialName={!editingCustomer && isNaN(Number(custSearch.trim())) ? custSearch.trim() : ''}
-        initialMobile={!editingCustomer && !isNaN(Number(custSearch.trim())) ? custSearch.trim() : ''}
+        initialName={
+          !editingCustomer && isNaN(Number((patientFirstNewPrefill || custSearch).trim()))
+            ? (patientFirstNewPrefill || custSearch).trim()
+            : ''
+        }
+        initialMobile={
+          !editingCustomer && !isNaN(Number((patientFirstNewPrefill || custSearch).trim()))
+            ? (patientFirstNewPrefill || custSearch).trim()
+            : ''
+        }
         onSaved={(savedCust) => {
           setCustomers((prev) => {
             const idx = prev.findIndex((c) => c.id === savedCust.id);
@@ -2335,14 +2614,12 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
             }
             return [...prev, savedCust];
           });
-          setCustomer(savedCust);
-          setCustSearch('');
-          if (savedCust.doctorName) {
-            const matched = doctors.find((d) =>
-              savedCust.doctorName.toLowerCase().includes(d.name.toLowerCase())
-            );
-            if (matched) setDoctor(matched);
+          setBillingMethod('method_a');
+          handleSelectCustomer(savedCust);
+          if (billingView === 'patient_first' || activeOpeningMethod === 'patient_first') {
+            setBillingView('pos');
           }
+          setPatientFirstNewPrefill('');
           setActiveUserToast(`Selected patient: ${savedCust.name}`);
           setTimeout(() => setActiveUserToast(''), 3000);
         }}

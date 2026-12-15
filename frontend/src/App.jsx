@@ -174,7 +174,7 @@ function PaymentsHub({ onOpenAccountLedger, onOpenDayBook, onNavigate }) {
 }
 
 function AppContent() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, billingOpeningPolicy } = useAuth();
   const { canOpenWindow } = useModules();
   const { addItem } = useBilling();
 
@@ -214,9 +214,20 @@ function AppContent() {
       setIsHelpOpen(true);
       return;
     }
+    if (tab === 'billing' && subTab === 'pos' && billingOpeningPolicy) {
+      const allowed = billingOpeningPolicy.allowedMethods || [];
+      if (!allowed.includes('direct_billing')) {
+        posSound.playWarning();
+        setPermissionAlert('Direct Billing is disabled by administrator settings.');
+        setTimeout(() => setPermissionAlert(''), 3500);
+        setCurrentTab('billing');
+        setNavSignal({ tab: 'billing', subTab: null, ts: Date.now() });
+        return;
+      }
+    }
     setCurrentTab(tab);
     setNavSignal({ tab, subTab, ts: Date.now() });
-  }, [canOpenWindow, notifyDenied, setIsHelpOpen]);
+  }, [canOpenWindow, notifyDenied, setIsHelpOpen, billingOpeningPolicy]);
 
   // Sync activeContext with tab
   useEffect(() => {
@@ -442,6 +453,12 @@ function AppContent() {
                   setSaleForPrint(s);
                 }}
                 onOpenAI={() => openOverlayIfAllowed(WINDOW_IDS.AI_COPILOT, 'Medical AI Copilot', () => setIsAIOpen(true))}
+                onOpenReturns={(type, invNo) => {
+                  if (type && invNo) {
+                    setPendingReturn({ type, invNo });
+                  }
+                  navigateTo('returns', 'sales');
+                }}
                 initialView={navSignal.tab === 'billing' ? navSignal.subTab : null}
                 navTs={navSignal.ts}
               />

@@ -684,6 +684,12 @@ export const api = {
   resetAppSettings: (category = null) =>
     request('/api/settings/app/reset', { method: 'POST', body: JSON.stringify(category ? { category } : {}) }),
   exportAppSettings: () => request('/api/settings/app/export/json'),
+  getAdminBillingOpeningSettings: () => request('/api/settings/billing-opening', { skipCache: true }),
+  updateAdminBillingOpeningSettings: (config) =>
+    request('/api/settings/billing-opening', { method: 'PUT', body: JSON.stringify({ config }) }),
+  getBillingOpeningConfig: () => request('/api/sales/opening-config', { skipCache: true }),
+  authorizeBillingOpeningMethod: (methodId) =>
+    request(`/api/sales/opening-methods/${encodeURIComponent(methodId)}/authorize`, { method: 'POST' }),
 
   // ── Backup & Restore ───────────────────────────────────────────────────────
   createBackup: (backupType = 'manual', note = '') =>

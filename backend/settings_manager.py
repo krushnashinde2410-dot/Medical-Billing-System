@@ -6,6 +6,7 @@ Settings are stored in data/app_settings.json
 """
 import os
 import json
+import copy
 import logging
 from datetime import datetime
 from typing import Any, Dict, Optional
@@ -228,6 +229,18 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "showSignatureBlock": True,
         "termsAndConditions": "",
     },
+
+    # N. Admin-Controlled Billing Opening Methods
+    "billingOpening": {
+        "methods": {
+            "direct_billing": {"enabled": True, "order": 1},
+            "patient_first": {"enabled": True, "order": 2},
+            "billing_dashboard": {"enabled": True, "order": 3},
+        },
+        "defaultMethod": "direct_billing",
+        "methodOrder": ["direct_billing", "patient_first", "billing_dashboard"],
+        "rolePolicies": {},
+    },
 }
 
 
@@ -253,13 +266,13 @@ class SettingsManager:
             if os.path.exists(SETTINGS_FILE):
                 with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
                     stored = json.load(f)
-                self._settings = self._deep_merge(DEFAULT_SETTINGS.copy(), stored)
+                self._settings = self._deep_merge(copy.deepcopy(DEFAULT_SETTINGS), stored)
             else:
-                self._settings = DEFAULT_SETTINGS.copy()
+                self._settings = copy.deepcopy(DEFAULT_SETTINGS)
                 self.save()  # write defaults
         except Exception as e:
             logger.error(f"Failed to load settings: {e}")
-            self._settings = DEFAULT_SETTINGS.copy()
+            self._settings = copy.deepcopy(DEFAULT_SETTINGS)
         self._loaded = True
         return self._settings
 
@@ -312,10 +325,10 @@ class SettingsManager:
         self._ensure_loaded()
         if category:
             if category in DEFAULT_SETTINGS:
-                self._settings[category] = DEFAULT_SETTINGS[category].copy()
+                self._settings[category] = copy.deepcopy(DEFAULT_SETTINGS[category])
         else:
             meta = {k: self._settings[k] for k in ("_version", "_app", "_savedAt") if k in self._settings}
-            self._settings = DEFAULT_SETTINGS.copy()
+            self._settings = copy.deepcopy(DEFAULT_SETTINGS)
             self._settings.update(meta)
         self.save()
         return self._settings.copy()

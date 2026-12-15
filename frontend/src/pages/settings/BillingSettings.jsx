@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Save, FileText, Upload, Trash2, Eye } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Save, FileText, Upload, Trash2, Eye, SlidersHorizontal } from 'lucide-react';
 import { api } from '../../api';
 import { useSettings } from '../../context/SettingsContext';
 import { posSound } from '../../utils/sound';
+import BillingOpeningSettingsTab from '../../components/settings/BillingOpeningSettingsTab';
 
 function Toggle({ label, desc, checked, onChange }) {
   return (
@@ -22,11 +23,16 @@ function Toggle({ label, desc, checked, onChange }) {
 
 export default function BillingSettings() {
   const { settings, updateCategory } = useSettings();
-  const [activeTab, setActiveTab] = useState('billing'); // 'billing' | 'pdf'
+  const [activeTab, setActiveTab] = useState('billing'); // 'billing' | 'opening' | 'pdf'
   const [local, setLocal] = useState(() => settings?.billing || {});
   const [pdfLocal, setPdfLocal] = useState(() => settings?.pdf || {});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (settings?.billing) setLocal(settings.billing);
+    if (settings?.pdf) setPdfLocal(settings.pdf);
+  }, [settings]);
 
   const field = (key, label, type = 'text', options = null) => (
     <div>
@@ -97,10 +103,15 @@ export default function BillingSettings() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 w-fit">
+      <div className="flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 w-fit">
         <button type="button" onClick={() => setActiveTab('billing')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition ${activeTab === 'billing' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}>
           Invoice &amp; Tax Rules
+        </button>
+        <button type="button" onClick={() => setActiveTab('opening')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${activeTab === 'opening' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}>
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          Billing Opening Methods
         </button>
         <button type="button" onClick={() => setActiveTab('pdf')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${activeTab === 'pdf' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}`}>
@@ -109,7 +120,9 @@ export default function BillingSettings() {
         </button>
       </div>
 
-      {activeTab === 'pdf' ? (
+      {activeTab === 'opening' ? (
+        <BillingOpeningSettingsTab />
+      ) : activeTab === 'pdf' ? (
         <div className="space-y-6">
           <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
             <h3 className="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-2">Business Branding &amp; Logo (PDF Documents)</h3>
@@ -243,27 +256,29 @@ export default function BillingSettings() {
         </>
       )}
 
-      <div className="flex items-center gap-3">
-        <button onClick={handleSave} disabled={saving}
-          className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
-          <Save className="w-4 h-4" />
-          {saving ? 'Saving…' : 'Save Billing & PDF Settings'}
-        </button>
-        {activeTab === 'pdf' && (
-          <button
-            type="button"
-            onClick={() => {
-              posSound.playClick();
-              api.openPdfDirect(api.getSamplePdfPreviewUrl(), 'Aarogyam_PDF_Preview.pdf').catch((err) => alert('Sample PDF failed: ' + err.message));
-            }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm transition"
-          >
-            <Eye className="w-4 h-4" />
-            <span>Open Sample PDF</span>
+      {activeTab !== 'opening' && (
+        <div className="flex items-center gap-3">
+          <button onClick={handleSave} disabled={saving}
+            className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+            <Save className="w-4 h-4" />
+            {saving ? 'Saving…' : 'Save Billing & PDF Settings'}
           </button>
-        )}
-        {saved && <span className="text-xs text-emerald-600 font-bold">✓ Saved!</span>}
-      </div>
+          {activeTab === 'pdf' && (
+            <button
+              type="button"
+              onClick={() => {
+                posSound.playClick();
+                api.openPdfDirect(api.getSamplePdfPreviewUrl(), 'Aarogyam_PDF_Preview.pdf').catch((err) => alert('Sample PDF failed: ' + err.message));
+              }}
+              className="flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-sm transition"
+            >
+              <Eye className="w-4 h-4" />
+              <span>Open Sample PDF</span>
+            </button>
+          )}
+          {saved && <span className="text-xs text-emerald-600 font-bold">✓ Saved!</span>}
+        </div>
+      )}
     </div>
   );
 }

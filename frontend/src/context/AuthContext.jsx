@@ -8,7 +8,21 @@ export function AuthProvider({ children }) {
   const [token, setAuthToken] = useState(() => getToken() || '');
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getToken() && getCurrentUserFromStorage()));
   const [effectivePermissions, setEffectivePermissions] = useState({});
+  const [billingOpeningPolicy, setBillingOpeningPolicy] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const refreshBillingOpeningPolicy = useCallback(async () => {
+    try {
+      const res = await api.getBillingOpeningConfig();
+      if (res?.success && res.policy) {
+        setBillingOpeningPolicy(res.policy);
+        return res.policy;
+      }
+    } catch (err) {
+      console.warn('Failed to load billing opening policy:', err.message);
+    }
+    return null;
+  }, []);
 
   // Auto-login as Admin helper for default application workstation session
   const autoLoginAsAdmin = useCallback(async () => {
@@ -27,6 +41,11 @@ export function AuthProvider({ children }) {
         setCurrentUserInStorage(adminUser);
         setIsAuthenticated(true);
         setEffectivePermissions(res.session?.assignedPermissions || {});
+        if (res.session?.billingOpening) {
+          setBillingOpeningPolicy(res.session.billingOpening);
+        } else {
+          await refreshBillingOpeningPolicy();
+        }
         return true;
       }
     } catch (err) {
@@ -45,6 +64,7 @@ export function AuthProvider({ children }) {
         setUser(null);
         setIsAuthenticated(false);
         setEffectivePermissions({});
+        setBillingOpeningPolicy(null);
       }
       setLoading(false);
       return;
@@ -57,6 +77,11 @@ export function AuthProvider({ children }) {
         setCurrentUserInStorage(res.user);
         setIsAuthenticated(true);
         setEffectivePermissions(res.effectivePermissions || {});
+        if (res.billingOpening) {
+          setBillingOpeningPolicy(res.billingOpening);
+        } else {
+          await refreshBillingOpeningPolicy();
+        }
       } else {
         throw new Error('Session validation failed');
       }
@@ -70,11 +95,12 @@ export function AuthProvider({ children }) {
         setUser(null);
         setIsAuthenticated(false);
         setEffectivePermissions({});
+        setBillingOpeningPolicy(null);
       }
     } finally {
       setLoading(false);
     }
-  }, [autoLoginAsAdmin]);
+  }, [autoLoginAsAdmin, refreshBillingOpeningPolicy]);
 
   useEffect(() => {
     validateSession();
@@ -106,6 +132,11 @@ export function AuthProvider({ children }) {
 
     if (sessionPayload.session?.assignedPermissions) {
       setEffectivePermissions(sessionPayload.session.assignedPermissions);
+      if (sessionPayload.session?.billingOpening) {
+        setBillingOpeningPolicy(sessionPayload.session.billingOpening);
+      } else {
+        refreshBillingOpeningPolicy();
+      }
     } else {
       validateSession();
     }
@@ -126,10 +157,18 @@ export function AuthProvider({ children }) {
       setIsAuthenticated(true);
       if (res.session?.assignedPermissions) {
         setEffectivePermissions(res.session.assignedPermissions);
+        if (res.session?.billingOpening) {
+          setBillingOpeningPolicy(res.session.billingOpening);
+        } else {
+          await refreshBillingOpeningPolicy();
+        }
       } else {
         try {
           const permRes = await api.getMyEffectivePermissions();
-          if (permRes.success) setEffectivePermissions(permRes.effectivePermissions || {});
+          if (permRes.success) {
+            setEffectivePermissions(permRes.effectivePermissions || {});
+            if (permRes.billingOpening) setBillingOpeningPolicy(permRes.billingOpening);
+          }
         } catch {}
       }
       return userData;
@@ -147,6 +186,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     setIsAuthenticated(false);
     setEffectivePermissions({});
+    setBillingOpeningPolicy(null);
   };
 
   const logout = () => {
@@ -184,12 +224,14 @@ export function AuthProvider({ children }) {
         token,
         isAuthenticated: isUserAuthenticated(),
         effectivePermissions,
+        billingOpeningPolicy,
         loading,
         login,
         logout,
         setSession,
         clearSession,
         refreshSession,
+        refreshBillingOpeningPolicy,
         getCurrentUser,
         getUserRole,
         isUserAuthenticated

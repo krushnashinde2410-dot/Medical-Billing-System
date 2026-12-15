@@ -10,6 +10,8 @@ from fastapi import APIRouter, HTTPException, Depends, Query, status
 from pydantic import BaseModel
 
 from backend.database_adapter import get_db, user_to_dict
+from backend.settings_manager import get_settings_manager
+from backend.billing_opening_policy import resolve_user_billing_opening_policy
 from backend.module_security import (
     require_authenticated_user,
     require_admin,
@@ -93,10 +95,13 @@ def get_my_effective_permissions(
         is_active=is_active
     )
 
+    billing_opening = resolve_user_billing_opening_policy(db, get_settings_manager(), current_user)
+
     return {
         "success": True,
         "user": current_user,
-        "effectivePermissions": effective
+        "effectivePermissions": effective,
+        "billingOpening": billing_opening,
     }
 
 

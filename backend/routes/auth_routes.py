@@ -11,6 +11,8 @@ from typing import Optional, Dict, Any
 
 from backend.auth import create_user_session_token, get_current_user
 from backend.database_adapter import get_db, user_to_dict
+from backend.settings_manager import get_settings_manager
+from backend.billing_opening_policy import resolve_user_billing_opening_policy
 from python_app.core.services import AuthService
 from python_app.core.module_management import ModuleManagementEngine
 
@@ -49,6 +51,14 @@ def login(req: LoginRequest):
         user_role=user.role,
         is_active=user.isActive
     )
+    user_ctx = {
+        "id": user.id,
+        "userId": user.id,
+        "username": user.username,
+        "role": (user.role or "PHARMACIST").upper().strip(),
+        "isActive": bool(user.isActive),
+    }
+    billing_opening = resolve_user_billing_opening_policy(db, get_settings_manager(), user_ctx)
 
     # Contract payload defined in user prompt Section 3
     session_data = {
@@ -58,6 +68,7 @@ def login(req: LoginRequest):
         "role": (user.role or "PHARMACIST").upper().strip(),
         "accountStatus": "ACTIVE" if user.isActive else "INACTIVE",
         "assignedPermissions": effective_perms,
+        "billingOpening": billing_opening,
         "sessionId": session_id,
         "isAuthenticated": True
     }
@@ -96,6 +107,14 @@ def get_me(current_user: dict = Depends(get_current_user)):
         user_role=u.role,
         is_active=u.isActive
     )
+    user_ctx = {
+        "id": u.id,
+        "userId": u.id,
+        "username": u.username,
+        "role": (u.role or "PHARMACIST").upper().strip(),
+        "isActive": bool(u.isActive),
+    }
+    billing_opening = resolve_user_billing_opening_policy(db, get_settings_manager(), user_ctx)
 
     session_data = {
         "userId": u.id,
@@ -104,6 +123,7 @@ def get_me(current_user: dict = Depends(get_current_user)):
         "role": (u.role or "PHARMACIST").upper().strip(),
         "accountStatus": "ACTIVE" if u.isActive else "INACTIVE",
         "assignedPermissions": effective_perms,
+        "billingOpening": billing_opening,
         "sessionId": current_user.get("sessionId", ""),
         "isAuthenticated": True
     }

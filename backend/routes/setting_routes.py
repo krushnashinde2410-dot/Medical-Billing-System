@@ -8,9 +8,15 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from typing import Optional, Dict, Any, List
 from backend.database_adapter import get_db, settings_to_dict
-from backend.module_security import require_module_access
+from backend.module_security import require_module_access, require_admin
 from backend.settings_manager import get_settings_manager
+from backend.billing_opening_policy import (
+    BILLING_OPENING_METHOD_META,
+    normalize_billing_opening_config,
+    validate_billing_opening_update,
+)
 from python_app.core.models import Settings
+from python_app.core.module_management import ModuleManagementEngine
 
 router = APIRouter(prefix="/api/settings", tags=["Settings"])
 
@@ -107,8 +113,80 @@ def get_app_settings(current_user: Dict[str, Any] = Depends(require_module_acces
 def update_app_settings(payload: Dict[str, Any], current_user: Dict[str, Any] = Depends(require_module_access("settings", "edit"))):
     """Bulk update settings (all categories at once)."""
     sm = get_settings_manager()
-    updated = sm.update_all(payload)
+    data = dict(payload or {})
+    if "billingOpening" in data:
+        role = (current_user.get("role") or "").upper().strip()
+        if role not in ("ADMIN", "SUPER_ADMIN"):
+            raise HTTPException(status_code=403, detail="Administrative privileges required to modify billing opening settings.")
+        db = get_db()
+        roles = ModuleManagementEngine.get_all_roles(db)
+        try:
+            data["billingOpening"] = validate_billing_opening_update(
+                data["billingOpening"],
+                known_role_ids=[r.id for r in roles],
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+    updated = sm.update_all(data)
     return {"success": True, "message": "Settings saved successfully", "settings": updated}
+
+
+@router.get("/billing-opening")
+def get_billing_opening_settings(current_user: Dict[str, Any] = Depends(require_admin)):
+    """Get admin configuration for billing opening methods and available roles."""
+    sm = get_settings_manager()
+    db = get_db()
+    roles = ModuleManagementEngine.get_all_roles(db)
+    config = normalize_billing_opening_config(sm.get_category("billingOpening"))
+    return {
+        "success": True,
+        "config": config,
+        "methodsMeta": list(BILLING_OPENING_METHOD_META.values()),
+        "roles": [r.to_dict() for r in roles],
+    }
+
+
+@router.put("/billing-opening")
+def update_billing_opening_settings(payload: Dict[str, Any], current_user: Dict[str, Any] = Depends(require_admin)):
+    """Validate and save admin billing opening method configuration (global + per-role)."""
+    sm = get_settings_manager()
+    db = get_db()
+    roles = ModuleManagementEngine.get_all_roles(db)
+    raw_cfg = payload.get("config", payload) if isinstance(payload, dict) else payload
+    try:
+        validated = validate_billing_opening_update(
+            raw_cfg,
+            known_role_ids=[r.id for r in roles],
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    sm.update_category("billingOpening", validated)
+    # Persist full normalized structure (including empty rolePolicies dict replacement)
+    sm._settings["billingOpening"] = validated
+    sm.save()
+
+    ModuleManagementEngine.log_audit(
+        db=db,
+        user_id=current_user.get("userId", ""),
+        username=current_user.get("username", "ADMIN"),
+        action="BILLING_OPENING_CONFIG_UPDATED",
+        module_id="billing",
+        new_value=json.dumps({
+            "defaultMethod": validated.get("defaultMethod"),
+            "methodOrder": validated.get("methodOrder"),
+            "enabledMethods": [k for k, v in validated.get("methods", {}).items() if v.get("enabled")],
+            "customRoles": [rk for rk, rv in validated.get("rolePolicies", {}).items() if not rv.get("useGlobal", True)],
+        }),
+        result="SUCCESS",
+        reason="Updated billing opening methods configuration",
+    )
+
+    return {
+        "success": True,
+        "message": "Billing opening methods configuration saved successfully",
+        "config": validated,
+    }
 
 
 @router.get("/app/{category}")
@@ -127,6 +205,19 @@ def update_category_settings(category: str, payload: Dict[str, Any], current_use
     sm = get_settings_manager()
     # payload may be wrapped as {"settings": {...}} or just the dict directly
     updates = payload.get("settings", payload)
+    if category == "billingOpening":
+        role = (current_user.get("role") or "").upper().strip()
+        if role not in ("ADMIN", "SUPER_ADMIN"):
+            raise HTTPException(status_code=403, detail="Administrative privileges required to modify billing opening settings.")
+        db = get_db()
+        roles = ModuleManagementEngine.get_all_roles(db)
+        try:
+            validated = validate_billing_opening_update(updates, known_role_ids=[r.id for r in roles])
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        sm._settings["billingOpening"] = validated
+        sm.save()
+        return {"success": True, "category": category, "settings": validated}
     updated = sm.update_category(category, updates)
     return {"success": True, "category": category, "settings": updated}
 

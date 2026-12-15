@@ -11,7 +11,12 @@ from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 from backend.database_adapter import get_db, sale_to_dict, sale_item_to_dict
 from backend.auth import get_current_user_optional
-from backend.module_security import require_module_access, require_any_module_access
+from backend.module_security import require_authenticated_user, require_module_access, require_any_module_access
+from backend.settings_manager import get_settings_manager
+from backend.billing_opening_policy import (
+    resolve_user_billing_opening_policy,
+    authorize_billing_method,
+)
 from python_app.core.models import Sale, SaleItem, parse_money
 from python_app.core.billing_management import BillingManagementEngine
 from python_app.core.form_builder_engine import FormBuilderEngine
@@ -56,6 +61,7 @@ class CreateSaleRequest(BaseModel):
     billDiscountPercent: Optional[float] = 0.0
     paidAmount: Optional[float] = None
     notes: Optional[str] = ""
+    openingMethod: Optional[str] = None
     items: List[LineItemInput]
 
 class RevertSaleRequest(BaseModel):
@@ -70,6 +76,46 @@ class AddBillPaymentRequest(BaseModel):
 class LinkBillPatientRequest(BaseModel):
     customerId: str
     notes: Optional[str] = ""
+
+# ==================== Billing Opening Policy & Guard ====================
+
+@router.get("/opening-config")
+def get_billing_opening_config(
+    current_user: Dict[str, Any] = Depends(require_authenticated_user)
+):
+    """
+    Returns the resolved billing opening configuration for the current authenticated user,
+    incorporating global admin toggles, role restrictions, ordering, and RBAC capabilities.
+    """
+    db = get_db()
+    sm = get_settings_manager()
+    policy = resolve_user_billing_opening_policy(db, sm, current_user)
+    return {
+        "success": True,
+        "policy": policy,
+    }
+
+
+@router.post("/opening-methods/{method_id}/authorize")
+def authorize_billing_opening_method(
+    method_id: str,
+    current_user: Dict[str, Any] = Depends(require_module_access("billing", "view"))
+):
+    """
+    Backend authorization check before entering a specific billing opening method.
+    Rejects disabled or role-restricted methods with 403 Forbidden and logs an audit entry.
+    """
+    db = get_db()
+    sm = get_settings_manager()
+    allowed, reason, policy = authorize_billing_method(db, sm, current_user, method_id, log_denial=True)
+    if not allowed:
+        raise HTTPException(status_code=403, detail=reason)
+    return {
+        "success": True,
+        "methodId": method_id,
+        "policy": policy,
+    }
+
 
 # ==================== Dashboard Metrics ====================
 
@@ -160,6 +206,45 @@ def create_sale(req: CreateSaleRequest, current_user: Dict[str, Any] = Depends(r
         raise HTTPException(status_code=400, detail="Sale must contain at least one medicine item.")
 
     db = get_db()
+    sm = get_settings_manager()
+
+    # Backend validation of billing opening method & permissions for authenticated requests
+    if isinstance(current_user, dict):
+        requested_method = (req.openingMethod or "").strip()
+        if requested_method:
+            allowed, reason, _ = authorize_billing_method(db, sm, current_user, requested_method, log_denial=True)
+            if not allowed:
+                raise HTTPException(status_code=403, detail=reason)
+            if requested_method == "patient_first":
+                has_patient = bool(
+                    (req.customerId or "").strip()
+                    or (req.patientId or "").strip()
+                    or req.createNewPatient
+                )
+                if not has_patient:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Patient selection or new patient creation is required for Patient First billing.",
+                    )
+        else:
+            policy = resolve_user_billing_opening_policy(db, sm, current_user)
+            if not policy["canAccessBilling"] or not policy["allowedMethods"]:
+                raise HTTPException(
+                    status_code=403,
+                    detail=policy.get("reason") or "No billing opening methods are enabled for your role.",
+                )
+            if policy["allowedMethods"] == ["patient_first"]:
+                has_patient = bool(
+                    (req.customerId or "").strip()
+                    or (req.patientId or "").strip()
+                    or req.createNewPatient
+                )
+                if not has_patient:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Patient selection or new patient creation is required when only Patient First billing is enabled.",
+                    )
+
     try:
         sale_payload = req.model_dump() if hasattr(req, "model_dump") else req.dict()
         user_info = current_user if isinstance(current_user, dict) else {"username": "admin", "role": "ADMIN"}
