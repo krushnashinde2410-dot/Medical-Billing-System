@@ -536,6 +536,23 @@ class FormBuilderEngine:
             now = get_iso_now()
             changed = sub_added
 
+            # Seed reusable field templates once. Assignments are independent form fields.
+            library_table = tables.setdefault('form_field_library', [])
+            existing_library_keys = {item.get('fieldKey') for item in library_table}
+            for template in [
+                {"fieldKey": "alternate_mobile_number", "fieldLabel": "Alternate Mobile Number", "fieldType": "phone", "description": "Secondary contact number."},
+                {"fieldKey": "emergency_contact", "fieldLabel": "Emergency Contact", "fieldType": "phone", "description": "Emergency contact number."},
+                {"fieldKey": "secondary_email", "fieldLabel": "Secondary Email", "fieldType": "email", "description": "Additional email address."}
+            ]:
+                if template["fieldKey"] not in existing_library_keys:
+                    library_table.append({
+                        "id": f"library_{template['fieldKey']}", **template,
+                        "placeholder": "", "defaultValue": None, "helpText": "",
+                        "options": [], "validationRules": {}, "columnWidth": "half",
+                        "isActive": True, "createdAt": now, "updatedAt": now, "updatedBy": "SYSTEM"
+                    })
+                    changed = True
+
             for f in FACTORY_FORMS:
                 fcode = f["formCode"]
                 if fcode not in existing_form_codes:
@@ -770,6 +787,124 @@ class FormBuilderEngine:
 
             # Default: If no explicit restriction, allow if general role has module view permission
             return True, "Default module access permitted."
+
+
+    # =========================================================================
+    # Reusable Field Library
+    # =========================================================================
+
+    @staticmethod
+    def get_field_library(db, include_inactive: bool = False) -> List[Dict[str, Any]]:
+        FormBuilderEngine.ensure_seeded(db)
+        with db._lock:
+            items = db._data.get('tables', {}).get('form_field_library', [])
+            result = [copy.deepcopy(item) for item in items if include_inactive or item.get('isActive', True)]
+            result.sort(key=lambda item: (item.get('fieldLabel', '').lower(), item.get('fieldKey', '')))
+            return result
+
+    @staticmethod
+    def create_field_library_item(db, payload: Dict[str, Any], changed_by: str = "ADMIN") -> Tuple[Optional[Dict[str, Any]], str]:
+        FormBuilderEngine.ensure_seeded(db)
+        field_type = str(payload.get("fieldType") or "short_text").strip().lower()
+        if field_type not in SUPPORTED_FIELD_TYPES:
+            return None, f"Unsupported field type '{field_type}'."
+        label = str(payload.get("fieldLabel") or "").strip()
+        if not label:
+            return None, "Field label is required."
+        raw_key = str(payload.get("fieldKey") or label).strip()
+        key = re.sub(r"[^a-zA-Z0-9_]", "", raw_key.replace(" ", "_")).lower()
+        if not key:
+            return None, "A valid field key is required."
+        now = get_iso_now()
+        with db._lock:
+            table = db._data['tables'].setdefault('form_field_library', [])
+            if any(item.get('fieldKey') == key for item in table):
+                return None, f"Library field key '{key}' already exists."
+            item = {
+                "id": f"library_{uuid.uuid4().hex}", "fieldKey": key,
+                "fieldLabel": label, "fieldType": field_type,
+                "description": str(payload.get("description") or "").strip(),
+                "placeholder": str(payload.get("placeholder") or "").strip(),
+                "defaultValue": payload.get("defaultValue"),
+                "helpText": str(payload.get("helpText") or "").strip(),
+                "options": copy.deepcopy(payload.get("options") or []),
+                "validationRules": copy.deepcopy(payload.get("validationRules") or {}),
+                "columnWidth": payload.get("columnWidth") if payload.get("columnWidth") in ("full", "half", "third") else "half",
+                "isActive": True, "createdAt": now, "updatedAt": now, "updatedBy": changed_by
+            }
+            table.append(item)
+            db.save()
+            return copy.deepcopy(item), "Reusable field template created successfully."
+
+    @staticmethod
+    def update_field_library_item(db, library_id: str, updates: Dict[str, Any], changed_by: str = "ADMIN") -> Tuple[bool, str]:
+        FormBuilderEngine.ensure_seeded(db)
+        allowed = {"fieldLabel", "fieldType", "description", "placeholder", "defaultValue", "helpText", "options", "validationRules", "columnWidth", "isActive"}
+        clean = {key: value for key, value in updates.items() if key in allowed}
+        if "fieldType" in clean and clean["fieldType"] not in SUPPORTED_FIELD_TYPES:
+            return False, f"Unsupported field type '{clean['fieldType']}'."
+        if "fieldLabel" in clean and not str(clean["fieldLabel"]).strip():
+            return False, "Field label cannot be empty."
+        if "columnWidth" in clean and clean["columnWidth"] not in ("full", "half", "third"):
+            return False, "Column width must be full, half, or third."
+        with db._lock:
+            table = db._data['tables'].setdefault('form_field_library', [])
+            target = next((item for item in table if item.get("id") == library_id), None)
+            if not target:
+                return False, "Reusable field template not found."
+            target.update(clean)
+            target["updatedAt"] = get_iso_now()
+            target["updatedBy"] = changed_by
+            db.save()
+            return True, "Reusable field template updated. Existing form assignments were not changed."
+
+    @staticmethod
+    def assign_library_field(db, form_code: str, library_id: str, section_id: str, overrides: Optional[Dict[str, Any]] = None, changed_by: str = "ADMIN") -> Tuple[Optional[Dict[str, Any]], str]:
+        FormBuilderEngine.ensure_seeded(db)
+        overrides = overrides or {}
+        with db._lock:
+            library = db._data.get('tables', {}).get('form_field_library', [])
+            template = next((item for item in library if item.get("id") == library_id and item.get("isActive", True)), None)
+            if not template:
+                return None, "Reusable field template not found or inactive."
+            if not any(item.get("formCode") == form_code for item in db._data.get('tables', {}).get('form_definitions', [])):
+                return None, f"Form '{form_code}' not found."
+            section = next((item for item in db._data.get('tables', {}).get('form_sections', []) if item.get("id") == section_id and item.get("formId") == form_code and item.get("isActive", True)), None)
+            if not section:
+                return None, "Choose an active section belonging to the selected form."
+            fields = db._data.get('tables', {}).get('form_fields', [])
+            if any(item.get("formId") == form_code and item.get("libraryFieldId") == library_id and item.get("isActive", True) for item in fields):
+                return None, "This reusable field is already assigned to the selected form."
+            snapshot = copy.deepcopy(template)
+            field_key = f"lib_{snapshot.get('fieldKey')}"
+            if any(item.get("formId") == form_code and item.get("fieldKey") == field_key for item in fields):
+                return None, f"Field key '{field_key}' already exists in the selected form."
+
+        field, message = FormBuilderEngine.add_field(
+            db=db, form_code=form_code, section_id=section_id,
+            field_label=snapshot["fieldLabel"], field_type=snapshot["fieldType"], field_key=field_key,
+            description=snapshot.get("description", ""), placeholder=snapshot.get("placeholder", ""),
+            default_value=snapshot.get("defaultValue"), help_text=snapshot.get("helpText", ""),
+            is_required=bool(overrides.get("isRequired", False)),
+            is_visible=bool(overrides.get("isVisible", True)),
+            is_read_only=bool(overrides.get("isReadOnly", False)),
+            is_restricted=bool(overrides.get("isRestricted", False)),
+            column_width=overrides.get("columnWidth") or snapshot.get("columnWidth", "half"),
+            options=snapshot.get("options", []), validation_rules=snapshot.get("validationRules", {}),
+            changed_by=changed_by
+        )
+        if not field:
+            return None, message
+        with db._lock:
+            for item in db._data['tables'].get('form_fields', []):
+                if item.get("id") == field.get("id"):
+                    item["libraryFieldId"] = library_id
+                    item["libraryFieldKey"] = snapshot.get("fieldKey")
+                    item["isLibraryAssignment"] = True
+                    field = copy.deepcopy(item)
+                    break
+            db.save()
+        return field, f"'{snapshot['fieldLabel']}' assigned to {form_code} successfully."
 
     # =========================================================================
     # Form Definitions & Dashboard
