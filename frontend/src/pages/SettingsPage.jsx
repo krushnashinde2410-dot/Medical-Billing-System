@@ -15,6 +15,7 @@ import InventorySettings from './settings/InventorySettings';
 import BackupRestoreSettings from './settings/BackupRestoreSettings';
 import AppearanceSettingsPage from './AppearanceSettingsPage';
 import SecuritySettings from './settings/SecuritySettings';
+import FormBuilderSettings from './settings/FormBuilderSettings';
 
 function PageFor({ category, onOpenShortcuts }) {
   switch (category) {
@@ -25,6 +26,7 @@ function PageFor({ category, onOpenShortcuts }) {
     case 'inventory':  return <InventorySettings />;
     case 'security':   return <SecuritySettings />;
     case 'backup':     return <BackupRestoreSettings />;
+    case 'form_builder': return <FormBuilderSettings />;
     case 'shortcuts':
       return (
         <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-4">
