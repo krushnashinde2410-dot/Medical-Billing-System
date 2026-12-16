@@ -4,6 +4,7 @@ import { X, User, Phone, MapPin, Stethoscope, AlertTriangle, Clock, ShoppingCart
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function CustomerSummaryModal({ isOpen, onClose, customer, onAddPastItem }) {
   const [pastSales, setPastSales] = useState([]);
@@ -88,6 +89,7 @@ export default function CustomerSummaryModal({ isOpen, onClose, customer, onAddP
       >
         {/* Header */}
         <div className="bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 px-6 py-4 text-white flex items-center justify-between">
+        <FormModalBackButton onBack={onClose} />
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-sm">
               <User className="w-5 h-5 text-white" strokeWidth={2.5} />
