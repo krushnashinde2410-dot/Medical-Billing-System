@@ -20,7 +20,7 @@ export default function FormFieldLibraryTab({ notify }) {
   const [isVisible, setIsVisible] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [draft, setDraft] = useState({ fieldLabel: '', fieldKey: '', fieldType: 'phone', description: '', placeholder: '' });
+  const [draft, setDraft] = useState({ fieldLabel: '', fieldKey: '', fieldType: 'phone', description: '', placeholder: '', optionsText: '' });
 
   const loadLibrary = async () => {
     try {
@@ -57,8 +57,8 @@ export default function FormFieldLibraryTab({ notify }) {
     if (!draft.fieldLabel.trim()) return;
     try {
       setSaving(true);
-      await api.createFieldLibraryItem({ ...draft, fieldLabel: draft.fieldLabel.trim(), fieldKey: draft.fieldKey.trim() || undefined });
-      setDraft({ fieldLabel: '', fieldKey: '', fieldType: 'phone', description: '', placeholder: '' });
+      const options = ['single_select', 'multi_select', 'radio'].includes(draft.fieldType) ? draft.optionsText.split('\\n').map(value => value.trim()).filter(Boolean).map(value => ({ label: value, value })) : [];\n      await api.createFieldLibraryItem({ ...draft, options, fieldLabel: draft.fieldLabel.trim(), fieldKey: draft.fieldKey.trim() || undefined });
+      setDraft({ fieldLabel: '', fieldKey: '', fieldType: 'phone', description: '', placeholder: '', optionsText: '' });
       notify('Reusable field added to the central library');
       await loadLibrary();
     } catch (error) {
@@ -92,10 +92,11 @@ export default function FormFieldLibraryTab({ notify }) {
           <div><h2 className="font-bold text-sm text-slate-900">Central Reusable Field Library</h2><p className="text-xs text-slate-500">Create a field once, then assign independent copies to multiple forms.</p></div>
         </div>
         <form onSubmit={createField} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3 mt-4">
-          <input className="border border-slate-300 rounded-lg px-3 py-2 text-xs" placeholder="Field label *" required value={draft.fieldLabel} onChange={e => setDraft({ ...draft, fieldLabel: e.target.value, fieldKey: draft.fieldKey || e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') })} />
+          <input className="border border-slate-300 rounded-lg px-3 py-2 text-xs" placeholder="Field label *" required value={draft.fieldLabel} onChange={e => setDraft({ ...draft, fieldLabel: e.target.value })} />
           <input className="border border-slate-300 rounded-lg px-3 py-2 text-xs" placeholder="Stable field key (optional)" value={draft.fieldKey} onChange={e => setDraft({ ...draft, fieldKey: e.target.value })} />
           <select className="border border-slate-300 rounded-lg px-3 py-2 text-xs" value={draft.fieldType} onChange={e => setDraft({ ...draft, fieldType: e.target.value })}>{FIELD_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
           <input className="border border-slate-300 rounded-lg px-3 py-2 text-xs" placeholder="Description" value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} />
+          {['single_select', 'multi_select', 'radio'].includes(draft.fieldType) && <input className="border border-slate-300 rounded-lg px-3 py-2 text-xs" placeholder="Dropdown options (comma separated)" value={draft.optionsText} onChange={e => setDraft({ ...draft, optionsText: e.target.value })} />}
           <button disabled={saving} className="px-4 py-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white text-xs font-bold rounded-lg flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> Add to Library</button>
         </form>
       </div>
