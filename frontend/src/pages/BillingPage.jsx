@@ -215,6 +215,12 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
   const discountInputRef = useRef(null);
   const qtyInputRefs = useRef([]);
 
+  const allowedOpeningMethods = billingOpeningPolicy?.allowedMethods || [];
+  const canUseDirectBilling = allowedOpeningMethods.includes('direct_billing');
+  const canUsePatientFirst = allowedOpeningMethods.includes('patient_first');
+  const canUseBillingDashboard = allowedOpeningMethods.includes('billing_dashboard');
+  const canSwitchOpeningMethod = allowedOpeningMethods.length > 1;
+
   const patientEntryMethods = (Array.isArray(storeSettings?.billing?.patientEntryMethods) && storeSettings.billing.patientEntryMethods.length
     ? storeSettings.billing.patientEntryMethods
     : [
@@ -253,12 +259,6 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
       setActivePatientEntryMethodId(matching.id);
     }
   }, [billingMethod, storeSettings]);
-
-  const allowedOpeningMethods = billingOpeningPolicy?.allowedMethods || [];
-  const canUseDirectBilling = allowedOpeningMethods.includes('direct_billing');
-  const canUsePatientFirst = allowedOpeningMethods.includes('patient_first');
-  const canUseBillingDashboard = allowedOpeningMethods.includes('billing_dashboard');
-  const canSwitchOpeningMethod = allowedOpeningMethods.length > 1;
 
   const activateOpeningMethod = useCallback(async (methodId, verifyBackend = true) => {
     if (verifyBackend) {
