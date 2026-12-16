@@ -6,6 +6,7 @@ import { generateQRCodeSVG } from '../utils/qr';
 import GlobalModalPortal from './GlobalModalPortal';
 import FullBillReturnModal from './FullBillReturnModal';
 import PartialBillReturnModal from './PartialBillReturnModal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function ThermalReceiptModal({ sale, onClose, onInitiateReturn }) {
   const [paperWidth, setPaperWidth] = useState('80mm'); // 80mm or 58mm
@@ -100,6 +101,7 @@ export default function ThermalReceiptModal({ sale, onClose, onInitiateReturn })
         >
           {/* Header Controls (No-Print) */}
           <div className="shrink-0 p-4 bg-slate-900 text-white flex items-center justify-between no-print">
+        <FormModalBackButton onBack={onClose} />
             <div className="flex items-center gap-2">
               <Printer className="w-5 h-5 text-emerald-400" />
               <h3 className="font-bold text-sm">
