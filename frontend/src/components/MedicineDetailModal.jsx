@@ -24,6 +24,7 @@ import {
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function MedicineDetailModal({
   isOpen,
@@ -90,6 +91,7 @@ export default function MedicineDetailModal({
       >
         {/* 1. FIXED HEADER (shrink-0) */}
         <div className="shrink-0 bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 px-5 sm:px-6 py-4 text-white flex items-center justify-between">
+        <FormModalBackButton onBack={onClose} />
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center border border-white/20 shrink-0">
               <Pill className="w-5 h-5 text-blue-400" />
