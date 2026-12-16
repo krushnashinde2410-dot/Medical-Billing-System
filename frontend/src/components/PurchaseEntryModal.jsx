@@ -24,6 +24,7 @@ import { api } from '../api';
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 const GST_RATES = [0, 5, 12, 18, 28];
 const PAYMENT_TERMS_OPTIONS = ['Immediate', 'Net 7', 'Net 15', 'Net 30', 'Net 45', 'Net 60', 'Net 90'];
@@ -457,6 +458,7 @@ export default function PurchaseEntryModal({
         {/* Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
+              <FormModalBackButton onBack={onClose} />
             <div className="w-10 h-10 rounded-xl bg-blue-600/30 border border-blue-500/40 flex items-center justify-center text-blue-400">
               <Truck className="w-5 h-5" />
             </div>
