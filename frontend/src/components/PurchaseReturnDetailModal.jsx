@@ -21,6 +21,7 @@ import {
 import GlobalModalPortal from './GlobalModalPortal';
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function PurchaseReturnDetailModal({ returnData, onClose, onRefresh }) {
   const [cancelling, setCancelling] = useState(false);
@@ -151,6 +152,7 @@ export default function PurchaseReturnDetailModal({ returnData, onClose, onRefre
         <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
           {/* Header */}
           <div className="px-6 py-4 bg-gradient-to-r from-rose-800 via-rose-700 to-slate-900 text-white flex items-center justify-between shrink-0">
+        <FormModalBackButton onBack={onClose} />
             <div className="flex items-center gap-3">
               <div className="p-2.5 bg-white/10 rounded-2xl backdrop-blur-md">
                 <Truck className="w-5 h-5 text-rose-200" />
