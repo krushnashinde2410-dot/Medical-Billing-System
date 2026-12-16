@@ -25,6 +25,7 @@ import { api } from '../api';
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function SupplierProfileModal({
   isOpen,
@@ -104,6 +105,7 @@ export default function SupplierProfileModal({
         >
           {/* Header */}
           <div className="shrink-0 bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-700 px-6 py-4 flex items-center justify-between text-white">
+        <FormModalBackButton onBack={onClose} />
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-bold text-lg shrink-0">
                 <Building2 className="w-6 h-6 text-white" />
