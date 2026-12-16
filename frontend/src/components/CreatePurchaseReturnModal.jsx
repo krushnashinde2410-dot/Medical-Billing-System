@@ -13,6 +13,7 @@ import {
   CreditCard
 } from 'lucide-react';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 
@@ -213,6 +214,7 @@ export default function CreatePurchaseReturnModal({ onClose, onSuccess, initialP
           {/* Header */}
           <div className="px-6 py-4 bg-gradient-to-r from-rose-700 via-red-700 to-slate-900 text-white flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
+              <FormModalBackButton onBack={onClose} />
               <div className="p-2.5 bg-white/10 rounded-2xl backdrop-blur-md">
                 <Truck className="w-5 h-5 text-rose-200" />
               </div>
