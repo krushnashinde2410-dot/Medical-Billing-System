@@ -1079,7 +1079,7 @@ export const MENUS = [
         icon: HardDrive,
         order: 8,
         enabled: true
-      ,
+      },
       {
         id: 'menu_settings_form_builder',
         tab: 'settings',
