@@ -15,6 +15,7 @@ import {
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function StockAdjustModal({
   isOpen,
@@ -162,6 +163,7 @@ export default function StockAdjustModal({
         {/* 1. FIXED HEADER (shrink-0) */}
         <div className="shrink-0 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-5 sm:px-6 py-4 flex items-center justify-between text-white">
           <div className="flex items-center gap-3">
+              <FormModalBackButton onBack={onClose} />
             <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-bold shrink-0">
               <Boxes className="w-5 h-5 text-white" />
             </div>
