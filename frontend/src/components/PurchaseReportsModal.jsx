@@ -9,6 +9,7 @@ import { posSound } from '../utils/sound';
 import { useModules } from '../context/ModuleContext';
 import { REPORTS, WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function PurchaseReportsModal({
   isOpen,
@@ -56,6 +57,7 @@ export default function PurchaseReportsModal({
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-200/90 w-full max-w-2xl overflow-hidden animate-scale-up font-sans">
         {/* Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-purple-900 to-indigo-950 text-white flex items-center justify-between">
+        <FormModalBackButton onBack={onClose} />
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-purple-500/30 border border-purple-400/40 flex items-center justify-center text-purple-300">
               <FileText className="w-5 h-5" />
