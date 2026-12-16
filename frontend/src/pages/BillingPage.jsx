@@ -278,7 +278,9 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
 
     setActiveOpeningMethod(methodId);
     if (methodId === 'direct_billing') {
-      // Existing Patient: open patient search before the billing form.
+      setBillingView('pos');
+      setTimeout(() => searchInputRef.current?.focus(), 60);
+    } else if (methodId === 'patient_first') {
       setBillingMethod('method_a');
       setCustomer(null);
       setCustSearch('');
@@ -286,27 +288,8 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
       setBillPatientPhone('');
       setBillPatientAddress('');
       setBillingView('patient_first');
-    } else if (methodId === 'patient_first') {
-      // New Patient Registration: open the registration form immediately.
-      setBillingMethod('method_c');
-      setCustomer(null);
-      setCustSearch('');
-      setBillPatientName('');
-      setBillPatientPhone('');
-      setBillPatientAddress('');
-      setPatientFirstNewPrefill('');
-      setEditingCustomer(null);
-      setBillingView('pos');
-      setIsNewCustomerModalOpen(true);
     } else if (methodId === 'billing_dashboard') {
-      // Walk-in Patient: open POS with the walk-in workflow selected.
-      setBillingMethod('method_b');
-      setCustomer(null);
-      setBillPatientName('Walk-in Customer');
-      setBillPatientPhone('');
-      setBillPatientAddress('');
-      setBillingView('pos');
-      setTimeout(() => searchInputRef.current?.focus(), 60);
+      setBillingView('dashboard');
     }
     return true;
   }, [refreshBillingOpeningPolicy, setCustomer]);
@@ -1128,20 +1111,14 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
               type="button"
               onClick={() => {
                 if (activeOpeningMethod === 'patient_first' && !canUseDirectBilling) {
-                  setBillingMethod('method_c');
-                  setCustomer(null);
-                  setPatientFirstNewPrefill('');
-                  setEditingCustomer(null);
-                  setBillingView('pos');
-                  setIsNewCustomerModalOpen(true);
+                  if (customer) {
+                    setBillingView('pos');
+                  } else {
+                    setBillingView('patient_first');
+                  }
                   return;
                 }
                 if (activeOpeningMethod === 'billing_dashboard' && !canUseDirectBilling) {
-                  setBillingMethod('method_b');
-                  setCustomer(null);
-                  setBillPatientName('Walk-in Customer');
-                  setBillPatientPhone('');
-                  setBillPatientAddress('');
                   setBillingView('pos');
                   return;
                 }
