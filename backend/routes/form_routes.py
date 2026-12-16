@@ -165,7 +165,7 @@ def list_forms(
 # ============================================================================
 
 @router.get("/field-library")
-def list_field_library(current_user: Dict[str, Any] = Depends(require_authenticated_user)):
+def list_field_library(current_user: Dict[str, Any] = Depends(require_admin)):
     return {"success": True, "fields": FormBuilderEngine.get_field_library(get_db())}
 
 @router.post("/field-library")
