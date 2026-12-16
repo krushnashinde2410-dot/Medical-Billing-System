@@ -24,6 +24,7 @@ import { api } from '../api';
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function PurchaseDetailModal({
   isOpen,
@@ -110,6 +111,7 @@ export default function PurchaseDetailModal({
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-200/90 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-scale-up font-sans">
         {/* Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white flex items-center justify-between shrink-0">
+        <FormModalBackButton onBack={onClose} />
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-600/30 border border-blue-500/40 flex items-center justify-center text-blue-400">
               <Truck className="w-5 h-5" />
