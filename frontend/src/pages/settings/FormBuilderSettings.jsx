@@ -991,8 +991,7 @@ export default function FormBuilderSettings() {
       {/* ════════════════════════════════════════════════════════════════════════ */}
       {/* MODAL: ADD NEW FIELD                                                   */}
       {/* ════════════════════════════════════════════════════════════════════════ */}
-      {showAddFieldModal && (
-        {createPortal(<div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      {showAddFieldModal && createPortal(<div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-scale-up max-h-[90vh] flex flex-col">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
@@ -1171,13 +1170,11 @@ export default function FormBuilderSettings() {
             </form>
           </div>
         </div>, document.body)}
-      )}
 
       {/* ════════════════════════════════════════════════════════════════════════ */}
       {/* MODAL: EDIT FIELD                                                      */}
       {/* ════════════════════════════════════════════════════════════════════════ */}
-      {showEditFieldModal && (
-        {createPortal(<div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      {showEditFieldModal && createPortal(<div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-scale-up max-h-[90vh] flex flex-col">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
@@ -1348,13 +1345,11 @@ export default function FormBuilderSettings() {
             </form>
           </div>
         </div>, document.body)}
-      )}
 
       {/* ════════════════════════════════════════════════════════════════════════ */}
       {/* MODAL: ADD SECTION                                                     */}
       {/* ════════════════════════════════════════════════════════════════════════ */}
-      {showAddSectionModal && (
-        {createPortal(<div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      {showAddSectionModal && createPortal(<div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-scale-up">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
@@ -1406,13 +1401,11 @@ export default function FormBuilderSettings() {
             </form>
           </div>
         </div>, document.body)}
-      )}
 
       {/* ════════════════════════════════════════════════════════════════════════ */}
       {/* MODAL: LIVE FORM PREVIEW                                               */}
       {/* ════════════════════════════════════════════════════════════════════════ */}
-      {showPreviewModal && previewData && (
-        {createPortal(<div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      {showPreviewModal && previewData && createPortal(<div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-scale-up max-h-[90vh] flex flex-col">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-3">
@@ -1488,13 +1481,11 @@ export default function FormBuilderSettings() {
             </div>
           </div>
         </div>, document.body)}
-      )}
 
       {/* ════════════════════════════════════════════════════════════════════════ */}
       {/* MODAL: VERSION HISTORY & ROLLBACK                                      */}
       {/* ════════════════════════════════════════════════════════════════════════ */}
-      {showHistoryModal && (
-        {createPortal(<div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      {showHistoryModal && createPortal(<div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-scale-up max-h-[85vh] flex flex-col">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
@@ -1553,7 +1544,6 @@ export default function FormBuilderSettings() {
             </div>
           </div>
         </div>, document.body)}
-      )}
     </div>
   );
 }
