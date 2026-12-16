@@ -998,6 +998,7 @@ class FormBuilderEngine:
                     "id": f"{fcode}_sec_general",
                     "sectionCode": "general",
                     "sectionName": "General Additional Fields",
+                    "isSynthetic": True,
                     "displayOrder": 99,
                     "isCustom": False,
                     "isActive": True,
