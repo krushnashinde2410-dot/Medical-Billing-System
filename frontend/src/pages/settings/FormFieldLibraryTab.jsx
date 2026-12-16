@@ -57,7 +57,8 @@ export default function FormFieldLibraryTab({ notify }) {
     if (!draft.fieldLabel.trim()) return;
     try {
       setSaving(true);
-      const options = ['single_select', 'multi_select', 'radio'].includes(draft.fieldType) ? draft.optionsText.split(',').map(value => value.trim()).filter(Boolean).map(value => ({ label: value, value })) : [];\n      await api.createFieldLibraryItem({ ...draft, options, fieldLabel: draft.fieldLabel.trim(), fieldKey: draft.fieldKey.trim() || undefined });
+      const options = ['single_select', 'multi_select', 'radio'].includes(draft.fieldType) ? draft.optionsText.split(',').map(value => value.trim()).filter(Boolean).map(value => ({ label: value, value })) : [];
+      await api.createFieldLibraryItem({ ...draft, options, fieldLabel: draft.fieldLabel.trim(), fieldKey: draft.fieldKey.trim() || undefined });
       setDraft({ fieldLabel: '', fieldKey: '', fieldType: 'phone', description: '', placeholder: '', optionsText: '' });
       notify('Reusable field added to the central library');
       await loadLibrary();
