@@ -229,8 +229,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         { id: 'new_patient', name: 'New Patient Entry', flow: 'new_patient', enabled: true, order: 3 },
       ])
     .filter((method) => method && method.enabled !== false && ['existing', 'walk_in', 'new_patient'].includes(method.flow))
-    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
-    .filter((method) => !(activeOpeningMethod === 'patient_first' && !canUseDirectBilling) || method.flow === 'existing');
+    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 
   const selectPatientEntryMethod = (method) => {
     setActivePatientEntryMethodId(method.id);
@@ -277,29 +276,29 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
     }
 
     setActiveOpeningMethod(methodId);
+    // All Settings → Billing opening choices must open the same Billing form.
+    // Only the patient-entry mode changes; do not route users to another screen/window.
+    setCustomer(null);
+    setCustSearch('');
+    setBillPatientPhone('');
+    setBillPatientAddress('');
+    setBillPatientAge('');
+    setActiveDropdown(null);
     if (methodId === 'direct_billing') {
-      // "Existing Patient" is configured in Settings under this method ID.
-      // Keep the existing POS form, but initialise it in existing-patient mode
-      // instead of leaving its default Walk-in mode active.
       setBillingMethod('method_a');
-      setCustomer(null);
-      setCustSearch('');
       setBillPatientName('');
-      setBillPatientPhone('');
-      setBillPatientAddress('');
       setActiveDropdown('patient');
       setBillingView('pos');
       setTimeout(() => custSearchRef.current?.focus(), 80);
     } else if (methodId === 'patient_first') {
-      setBillingMethod('method_a');
-      setCustomer(null);
-      setCustSearch('');
+      setBillingMethod('method_c');
       setBillPatientName('');
-      setBillPatientPhone('');
-      setBillPatientAddress('');
-      setBillingView('patient_first');
+      setBillingView('pos');
     } else if (methodId === 'billing_dashboard') {
-      setBillingView('dashboard');
+      setBillingMethod('method_b');
+      setBillPatientName('Walk-in Customer');
+      setBillingView('pos');
+      setTimeout(() => searchInputRef.current?.focus(), 80);
     }
     return true;
   }, [refreshBillingOpeningPolicy, setCustomer]);
@@ -1103,36 +1102,12 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
               <span>Methods</span>
             </button>
           )}
-          {activeOpeningMethod === 'billing_dashboard' && billingView !== 'dashboard' && canUseBillingDashboard && (
-            <button
-              type="button"
-              onClick={() => {
-                posSound.playClick();
-                setBillingView('dashboard');
-              }}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-violet-50 text-violet-800 border border-violet-200"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Dashboard</span>
-            </button>
-          )}
+
           {canCreateBill && (canUseDirectBilling || activeOpeningMethod === 'billing_dashboard' || activeOpeningMethod === 'patient_first') && (
             <button
               type="button"
               onClick={() => {
-                if (activeOpeningMethod === 'patient_first' && !canUseDirectBilling) {
-                  if (customer) {
-                    setBillingView('pos');
-                  } else {
-                    setBillingView('patient_first');
-                  }
-                  return;
-                }
-                if (activeOpeningMethod === 'billing_dashboard' && !canUseDirectBilling) {
-                  setBillingView('pos');
-                  return;
-                }
-                activateOpeningMethod('direct_billing', true);
+                activateOpeningMethod(activeOpeningMethod || 'direct_billing', true);
               }}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                 billingView === 'pos' || billingView === 'patient_first'
@@ -1300,24 +1275,10 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* Top Station Header / Customer & Voucher Metadata Strip */}
           <div className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 py-2.5 shrink-0 shadow-2xs space-y-2.5 relative z-30">
-            {activeOpeningMethod === 'patient_first' && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs">
-                <div className="flex items-center gap-2 text-blue-900 font-bold">
-                  <UserCheck className="w-4 h-4 text-blue-600" />
-                  <span>
-                    Patient First Mode: {customer ? `${customer.name} (${customer.customerId || customer.id})` : 'Select Patient'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    posSound.playClick();
-                    setBillingView('patient_first');
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition"
-                >
-                  Change Patient
-                </button>
+            {activeOpeningMethod === 'patient_first' && billingMethod === 'method_a' && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 font-bold">
+                <UserCheck className="w-4 h-4 text-blue-600" />
+                <span>Existing patient selected. Choose a patient below to continue.</span>
               </div>
             )}
             {/* ── Patient Billing Methods & Information ── */}
