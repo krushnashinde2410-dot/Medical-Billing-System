@@ -20,6 +20,7 @@ import { formatKeyForDisplay, normalizeKeyEvent } from '../utils/shortcutManager
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function ShortcutsModal({ isOpen, onClose }) {
   const {
@@ -130,6 +131,7 @@ export default function ShortcutsModal({ isOpen, onClose }) {
         >
           {/* Header */}
           <div className="shrink-0 p-5 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white flex items-center justify-between border-b border-slate-700/80">
+        <FormModalBackButton onBack={onClose} />
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-400 flex items-center justify-center shadow-inner shrink-0">
                 <Keyboard className="w-6 h-6 text-indigo-400" />
