@@ -58,6 +58,7 @@ export default function MedicineFormModal({
   const getInitialForm = () => ({
     id: '',
     medicineId: '',
+    batchId: '',
     // 1. Basic Medicine Information
     name: '',
     genericName: '',
@@ -113,7 +114,8 @@ export default function MedicineFormModal({
             const primaryBatch = res.batches && res.batches.length > 0 ? res.batches[0] : null;
             setForm({
               id: m.id || m.medicineId,
-              medicineId: m.medicineId || '',
+              medicineId: m.medicineId || m.id || '',
+              batchId: primaryBatch?.id || '',
               name: m.name || '',
               genericName: m.genericName || '',
               brandName: m.brandName || '',
@@ -124,20 +126,20 @@ export default function MedicineFormModal({
               strength: m.strength || '',
               description: m.description || '',
               // Inventory
-              batchNumber: primaryBatch ? primaryBatch.batchNumber : '',
+              batchNumber: primaryBatch?.batchNumber || '',
               barcode: m.barcode || (primaryBatch ? primaryBatch.barcode : '') || '',
-              purchasePrice: primaryBatch ? primaryBatch.purchasePrice : 0.0,
-              sellingPrice: primaryBatch ? primaryBatch.sellingPrice : 0.0,
-              mrp: primaryBatch ? primaryBatch.mrp : 0.0,
-              availableQuantity: m.totalStock || (primaryBatch ? primaryBatch.quantity : 0),
+              purchasePrice: primaryBatch?.purchasePrice ?? 0.0,
+              sellingPrice: primaryBatch?.sellingPrice ?? 0.0,
+              mrp: primaryBatch?.mrp ?? 0.0,
+              availableQuantity: m.totalStock ?? primaryBatch?.quantity ?? 0,
               minimumStock: m.minimumStock || 10,
               unit: m.unit || 'Strip',
               packSize: m.packSize || '10s',
               rack: m.rack || m.storageLocation || 'Rack A1',
               shelfNumber: m.shelfNumber || '',
               supplierName: m.supplierName || (primaryBatch ? primaryBatch.supplierName : '') || '',
-              manufacturingDate: primaryBatch ? primaryBatch.manufacturingDate : '',
-              expiryDate: primaryBatch ? primaryBatch.expiryDate : '',
+              manufacturingDate: primaryBatch?.manufacturingDate ? String(primaryBatch.manufacturingDate).slice(0, 10) : '',
+              expiryDate: primaryBatch?.expiryDate ? String(primaryBatch.expiryDate).slice(0, 10) : '',
               purchaseDate: new Date().toISOString().split('T')[0],
               prescriptionRequired: Boolean(m.prescriptionRequired),
               gstRate: m.gstRate ?? 12,
@@ -258,9 +260,43 @@ export default function MedicineFormModal({
         };
       }
 
-      const res = form.id
-        ? await api.updateMedicine(form.id, payload)
-        : await api.createMedicine(payload);
+      let res;
+      if (medicineId || form.id) {
+        res = await api.updateMedicine(form.id || medicineId, payload);
+        if (!res.success) {
+          throw new Error(res.detail || res.message || 'Failed to update medicine details');
+        }
+
+        // Medicine catalogue fields and batch/inventory fields are stored separately.
+        // Update the selected existing batch, or create one if this medicine has none.
+        const batchPayload = {
+          medicineId: form.medicineId || res.medicine?.medicineId || form.id || medicineId,
+          batchNumber: form.batchNumber.trim(),
+          barcode: form.barcode.trim(),
+          expiryDate: form.expiryDate,
+          manufacturingDate: form.manufacturingDate,
+          purchasePrice: Number(form.purchasePrice) || 0,
+          sellingPrice: Number(form.sellingPrice) || Number(form.mrp) || 0,
+          mrp: Number(form.mrp) || 0,
+          quantity: Number(form.availableQuantity) || 0,
+          supplierName: form.supplierName.trim(),
+          status: form.status
+        };
+
+        if (form.batchId) {
+          const batchRes = await api.updateBatch(form.batchId, batchPayload);
+          if (!batchRes.success) {
+            throw new Error(batchRes.detail || batchRes.message || 'Medicine details saved, but batch details could not be updated');
+          }
+        } else if (batchPayload.batchNumber && batchPayload.expiryDate) {
+          const batchRes = await api.addMedicineBatch(form.id || medicineId, batchPayload);
+          if (!batchRes.success) {
+            throw new Error(batchRes.detail || batchRes.message || 'Medicine details saved, but a batch could not be created');
+          }
+        }
+      } else {
+        res = await api.createMedicine(payload);
+      }
 
       if (res.success) {
         posSound.playSuccess();
