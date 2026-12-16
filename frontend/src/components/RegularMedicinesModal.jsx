@@ -3,6 +3,7 @@ import { Bookmark, Plus, Trash2, X, Play, Check } from 'lucide-react';
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function RegularMedicinesModal({
   isOpen,
@@ -113,6 +114,7 @@ export default function RegularMedicinesModal({
         >
           {/* Header */}
           <div className="shrink-0 p-5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+        <FormModalBackButton onBack={onClose} />
             <div className="flex items-center gap-3.5">
               <div className="w-10 h-10 rounded-2xl bg-emerald-600/30 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shadow-inner shrink-0">
                 <Bookmark className="w-5 h-5 text-emerald-400" />
