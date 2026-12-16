@@ -21,6 +21,7 @@ import {
   Link as LinkIcon
 } from 'lucide-react';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 
@@ -310,6 +311,7 @@ export default function SeparateSupplierReturnModal({ onClose, onSuccess }) {
           {/* Header */}
           <div className="shrink-0 px-6 py-4 bg-gradient-to-r from-amber-700 via-orange-700 to-rose-800 text-white flex items-center justify-between">
             <div className="flex items-center gap-3">
+              <FormModalBackButton onBack={onClose} />
               <div className="p-2.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20">
                 <Plus className="w-5 h-5 text-white" />
               </div>
