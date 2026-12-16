@@ -22,6 +22,7 @@ import {
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 const INDIAN_STATES = [
   'Maharashtra', 'Gujarat', 'Karnataka', 'Goa', 'Madhya Pradesh',
@@ -363,6 +364,7 @@ export default function CustomerModal({
           {/* 1. FIXED HEADER (shrink-0) */}
           <div className="shrink-0 bg-gradient-to-r from-teal-700 via-emerald-700 to-teal-800 px-6 py-4 flex items-center justify-between text-white">
             <div className="flex items-center gap-3.5">
+              <FormModalBackButton onBack={onClose} />
               <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-bold text-white shadow-inner shrink-0">
                 <UserPlus className="w-6 h-6 text-white" />
               </div>
