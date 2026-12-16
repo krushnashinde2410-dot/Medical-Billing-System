@@ -90,7 +90,7 @@ export default function FormBuilderSettings() {
   const fetchForms = async () => {
     try {
       setLoading(true);
-      const res = await api.getForms();
+      const res = await api.getForms({ skipCache: true });
       if (res && res.forms) {
         setForms(res.forms);
       }
@@ -104,7 +104,7 @@ export default function FormBuilderSettings() {
   const fetchFormDetail = async (code) => {
     try {
       setLoading(true);
-      const res = await api.getFormDetail(code);
+      const res = await api.getFormDetail(code, { skipCache: true });
       if (res && res.form) {
         setFormDetail(res.form);
       }
@@ -134,13 +134,17 @@ export default function FormBuilderSettings() {
   // Section management
   const handleAddSection = async (e) => {
     e.preventDefault();
-    if (!sectionForm.sectionName.trim()) return;
+    if (!sectionForm.sectionName.trim()) {
+      notify('Enter a section name before saving.', 'error');
+      return;
+    }
     try {
       setActionLoading(true);
-      await api.createFormSection(selectedFormCode, {
+      const result = await api.createFormSection(selectedFormCode, {
         sectionName: sectionForm.sectionName.trim(),
         sectionCode: sectionForm.sectionCode.trim() || undefined
       });
+      if (!result?.success) throw new Error(result?.message || 'The server did not confirm section creation.');
       notify('Section added successfully');
       setShowAddSectionModal(false);
       setSectionForm({ sectionName: '', sectionCode: '' });
@@ -156,7 +160,15 @@ export default function FormBuilderSettings() {
   // Add Field
   const handleAddField = async (e) => {
     e.preventDefault();
-    if (!fieldForm.fieldLabel.trim()) return;
+    if (!fieldForm.fieldLabel.trim()) {
+      notify('Enter a field label before saving.', 'error');
+      return;
+    }
+    const validSection = (formDetail?.sections || []).find(section => section.id === fieldForm.sectionId && !section.isSynthetic);
+    if (!validSection) {
+      notify('Select a valid section. If no section is available, create a section first.', 'error');
+      return;
+    }
     try {
       setActionLoading(true);
       let options = undefined;
@@ -168,7 +180,7 @@ export default function FormBuilderSettings() {
           .map(val => ({ label: val, value: val }));
       }
 
-      await api.createFormField(selectedFormCode, {
+      const result = await api.createFormField(selectedFormCode, {
         fieldLabel: fieldForm.fieldLabel.trim(),
         fieldKey: fieldForm.fieldKey.trim() || undefined,
         fieldType: fieldForm.fieldType,
@@ -184,6 +196,7 @@ export default function FormBuilderSettings() {
         columnWidth: fieldForm.columnWidth,
         options: options
       });
+      if (!result?.success) throw new Error(result?.message || 'The server did not confirm field creation.');
 
       notify(`Custom field "${fieldForm.fieldLabel}" added successfully`);
       setShowAddFieldModal(false);
