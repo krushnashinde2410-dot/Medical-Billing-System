@@ -70,10 +70,10 @@ export default function BillingMethodSelector({
             </div>
             <div>
               <h2 className="text-xl font-black text-slate-900 tracking-tight">
-                Choose Patient Billing Opening Form
+                Choose Billing Opening Method
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Select which patient workflow to open. Press keys 1–{methods.length} for quick launch.
+                Select how you would like to begin your billing workflow. Press keys 1–{methods.length} for quick launch.
               </p>
             </div>
           </div>
