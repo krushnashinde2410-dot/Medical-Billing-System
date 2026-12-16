@@ -4,6 +4,7 @@ import { Pill, X, Search, ShieldCheck, Boxes, Tag, AlertTriangle } from 'lucide-
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function ProductInfoModal({ isOpen, onClose, initialMedicine }) {
   const [medicines, setMedicines] = useState([]);
@@ -80,6 +81,7 @@ export default function ProductInfoModal({ isOpen, onClose, initialMedicine }) {
       <div className="w-full max-w-3xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh] animate-scale-in">
         {/* Header */}
         <div className="p-5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+        <FormModalBackButton onBack={onClose} />
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-emerald-600/30 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shadow-inner">
               <Pill className="w-5 h-5 text-emerald-400" />
