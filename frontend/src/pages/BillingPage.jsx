@@ -278,8 +278,18 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
 
     setActiveOpeningMethod(methodId);
     if (methodId === 'direct_billing') {
+      // "Existing Patient" is configured in Settings under this method ID.
+      // Keep the existing POS form, but initialise it in existing-patient mode
+      // instead of leaving its default Walk-in mode active.
+      setBillingMethod('method_a');
+      setCustomer(null);
+      setCustSearch('');
+      setBillPatientName('');
+      setBillPatientPhone('');
+      setBillPatientAddress('');
+      setActiveDropdown('patient');
       setBillingView('pos');
-      setTimeout(() => searchInputRef.current?.focus(), 60);
+      setTimeout(() => custSearchRef.current?.focus(), 80);
     } else if (methodId === 'patient_first') {
       setBillingMethod('method_a');
       setCustomer(null);
