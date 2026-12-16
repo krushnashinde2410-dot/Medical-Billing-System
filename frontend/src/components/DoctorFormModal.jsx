@@ -29,6 +29,7 @@ import {
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 const INDIAN_STATES = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
@@ -608,6 +609,7 @@ export default function DoctorFormModal({
         {/* ── Top Header Toolbar ── */}
         <div className="shrink-0 bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-700 px-6 py-4 flex items-center justify-between text-white shadow-sm">
           <div className="flex items-center gap-3">
+              <FormModalBackButton onBack={onClose} />
             <div className="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0 border border-white/20">
               <Stethoscope className="w-6 h-6 text-white" strokeWidth={2.3} />
             </div>
