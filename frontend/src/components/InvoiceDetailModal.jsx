@@ -26,6 +26,7 @@ import { useModules } from '../context/ModuleContext';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import { posSound } from '../utils/sound';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function InvoiceDetailModal({
   isOpen,
@@ -250,6 +251,7 @@ export default function InvoiceDetailModal({
         >
           {/* Header */}
           <div className="shrink-0 bg-gradient-to-r from-slate-900 via-slate-800 to-teal-950 px-6 py-4 flex items-center justify-between text-white border-b border-slate-700">
+        <FormModalBackButton onBack={onClose} />
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-400 font-bold">
                 <FileText className="w-5 h-5" />
