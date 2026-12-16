@@ -93,6 +93,11 @@ export default function BillingSettings() {
     { id: 'existing_patient', name: 'Existing Patient', description: 'Select a registered patient.', flow: 'existing', enabled: true, order: 1 },
     { id: 'walk_in', name: 'Walk-in', description: 'Bill an unregistered walk-in customer.', flow: 'walk_in', enabled: true, order: 2 },
     { id: 'new_patient', name: 'New Patient Entry', description: 'Enter new patient details.', flow: 'new_patient', enabled: true, order: 3 },
+    { id: 'appointment_patient', name: 'Appointment Patient', description: 'Use the existing-patient selection workflow for an appointment.', flow: 'existing', enabled: false, order: 4 },
+    { id: 'doctor_referred', name: 'Doctor-Referred Patient', description: 'Use the existing-patient selection workflow for a doctor referral.', flow: 'existing', enabled: false, order: 5 },
+    { id: 'emergency_patient', name: 'Emergency Patient', description: 'Use the walk-in workflow for an emergency patient.', flow: 'walk_in', enabled: false, order: 6 },
+    { id: 'follow_up_patient', name: 'Follow-up Patient', description: 'Use the existing-patient selection workflow for a follow-up visit.', flow: 'existing', enabled: false, order: 7 },
+    { id: 'home_visit_patient', name: 'Home-Visit Patient', description: 'Use the walk-in workflow for a home-visit patient.', flow: 'walk_in', enabled: false, order: 8 },
   ];
   const updatePatientMethods = (next) => setLocal((prev) => ({ ...prev, patientEntryMethods: next.map((method, index) => ({ ...method, order: index + 1 })) }));
   const addPatientMethod = () => {
@@ -230,7 +235,7 @@ export default function BillingSettings() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
             <h3 className="font-extrabold text-sm text-slate-900">Patient Billing Entry Methods</h3>
-            <p className="text-xs text-slate-500 mt-1">Choose which patient-entry options appear inside the Billing screen. Rename, disable, reorder, or add options.</p>
+            <p className="text-xs text-slate-500 mt-1">The first three methods stay available by default. Enable any additional method here only when you want it to appear in the Billing screen. Rename, reorder, or add options.</p>
           </div>
           <button type="button" onClick={addPatientMethod} className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">+ Add Method</button>
         </div>
