@@ -44,6 +44,16 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
 
     # B. Billing & Invoice
     "billing": {
+        "patientEntryMethods": [
+            {"id": "existing_patient", "name": "Existing Patient", "description": "Select a registered patient.", "flow": "existing", "enabled": True, "order": 1},
+            {"id": "walk_in", "name": "Walk-in", "description": "Create a bill for an unregistered walk-in customer.", "flow": "walk_in", "enabled": True, "order": 2},
+            {"id": "new_patient", "name": "New Patient Entry", "description": "Enter new patient details and optionally register the patient.", "flow": "new_patient", "enabled": True, "order": 3},
+            {"id": "appointment_patient", "name": "Appointment Patient", "description": "Use the existing-patient selection workflow for an appointment.", "flow": "existing", "enabled": True, "order": 4},
+            {"id": "doctor_referred", "name": "Doctor-Referred Patient", "description": "Use the existing-patient selection workflow for a doctor referral.", "flow": "existing", "enabled": True, "order": 5},
+            {"id": "emergency_patient", "name": "Emergency Patient", "description": "Use the walk-in workflow for an emergency patient.", "flow": "walk_in", "enabled": True, "order": 6},
+            {"id": "follow_up_patient", "name": "Follow-up Patient", "description": "Use the existing-patient selection workflow for a follow-up visit.", "flow": "existing", "enabled": True, "order": 7},
+            {"id": "home_visit_patient", "name": "Home-Visit Patient", "description": "Use the walk-in workflow for a home-visit patient.", "flow": "walk_in", "enabled": True, "order": 8},
+        ],
         "invoicePrefix": "INV-",
         "invoiceStartNumber": 1001,
         "returnVoucherPrefix": "RV-",
