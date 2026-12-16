@@ -28,6 +28,7 @@ import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
 import LinkUnregisteredBillModal from './LinkUnregisteredBillModal';
 import InvoiceDetailModal from './InvoiceDetailModal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function CustomerProfileModal({
   isOpen,
@@ -105,6 +106,7 @@ export default function CustomerProfileModal({
         >
           {/* 1. FIXED HEADER (shrink-0) */}
           <div className="shrink-0 bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-800 px-6 py-4 flex items-center justify-between text-white">
+        <FormModalBackButton onBack={onClose} />
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-xl text-white shadow-inner shrink-0">
                 {customer.name ? customer.name.charAt(0).toUpperCase() : 'C'}
