@@ -9,6 +9,7 @@ import { useModules } from '../context/ModuleContext';
 import { posSound } from '../utils/sound';
 import { MENU_IDS, getMenuName, getSortedMenus } from '../config/kmenu';
 import { WINDOWS, REPORTS } from '../config/mmenu';
+import FormBuilderSettings from './settings/FormBuilderSettings';
 
 const STANDARD_ACTIONS = [
   { id: 'view', label: 'View', desc: 'Browse records & lists' },
@@ -174,10 +175,10 @@ export default function AccessManagementPage({ initialTab = null, navTs = 0 }) {
   const { refreshSession } = useAuth();
   const { refreshModules } = useModules();
 
-  const [activeTab, setActiveTab] = useState(initialTab || 'staff'); // 'staff' | 'roles' | 'modules' | 'features' | 'fields' | 'preview'
+  const [activeTab, setActiveTab] = useState(initialTab || 'staff'); // 'staff' | 'roles' | 'modules' | 'features' | 'fields' | 'preview' | 'form_builder'
 
   useEffect(() => {
-    if (initialTab && ['staff', 'roles', 'modules', 'features', 'fields', 'preview'].includes(initialTab)) {
+    if (initialTab && ['staff', 'roles', 'modules', 'features', 'fields', 'preview', 'form_builder'].includes(initialTab)) {
       setActiveTab(initialTab);
     }
   }, [initialTab, navTs]);
@@ -988,6 +989,16 @@ export default function AccessManagementPage({ initialTab = null, navTs = 0 }) {
               <Eye className="w-3.5 h-3.5 text-teal-600" />
               <span>Access Preview</span>
             </button>
+
+            <button
+              onClick={() => { posSound.playClick(); setActiveTab('form_builder'); }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
+                activeTab === 'form_builder' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Sliders className="w-3.5 h-3.5 text-teal-600" />
+              <span>Form Builder</span>
+            </button>
           </div>
 
           <button
@@ -1037,6 +1048,8 @@ export default function AccessManagementPage({ initialTab = null, navTs = 0 }) {
       {/* Main Tab Content */}
       <div className="flex-1 overflow-y-auto p-6">
         <div className="max-w-7xl mx-auto space-y-6">
+
+          {activeTab === 'form_builder' && <FormBuilderSettings />}
 
           {/* ══════════════════════════════════════════════════════════════════
               TAB A: STAFF ACCESS & OVERRIDES
