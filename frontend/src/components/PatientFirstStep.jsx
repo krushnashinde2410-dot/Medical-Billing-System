@@ -89,14 +89,14 @@ export default function PatientFirstStep({
             <div>
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-extrabold uppercase">
-                  Method 2 • Patient First
+                  Existing Patient
                 </span>
               </div>
               <h2 className="text-xl font-black text-slate-900 tracking-tight mt-1">
-                Select or Register Patient Before Billing
+                Select Existing Patient Before Billing
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Choose an existing patient or add a new patient profile. The bill will be automatically linked to them.
+                Search and select a registered patient. The selected patient will be linked to the bill.
               </p>
             </div>
           </div>
