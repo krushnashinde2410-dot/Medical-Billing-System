@@ -14,6 +14,7 @@ import { api } from '../api';
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function PurchasePaymentModal({
   isOpen,
@@ -93,6 +94,7 @@ export default function PurchasePaymentModal({
         {/* Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-blue-900 to-indigo-950 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
+              <FormModalBackButton onBack={onClose} />
             <div className="w-9 h-9 rounded-xl bg-blue-500/30 border border-blue-400/40 flex items-center justify-center text-blue-300">
               <CreditCard className="w-5 h-5" />
             </div>
