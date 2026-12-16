@@ -1080,22 +1080,6 @@ export const MENUS = [
         order: 8,
         enabled: true
       },
-      {
-        id: 'menu_settings_form_builder',
-        tab: 'settings',
-        subTab: 'form_builder',
-        path: '/settings/form-builder',
-        moduleId: 'settings',
-        requiredPermission: 'manage_settings',
-        windowId: 'win_form_builder',
-        name: 'Dynamic Form Editor & Layout Manager',
-        shortLabel: 'Form Builder',
-        description: 'Manage form layouts, reusable fields and role permissions',
-        color: 'text-teal-600',
-        icon: SlidersHorizontal,
-        order: 9,
-        enabled: true
-      }
     ]
   }
 ];
