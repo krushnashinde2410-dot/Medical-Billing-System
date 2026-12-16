@@ -19,6 +19,7 @@ import {
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 function parseInlineMarkdown(text) {
   if (!text) return text;
@@ -296,6 +297,7 @@ export default function AICopilotModal({ isOpen, onClose, onApplyBillItems, onSe
         >
           {/* ChatGPT Style Top Header */}
           <div className="shrink-0 p-5 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+        <FormModalBackButton onBack={onClose} />
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-500 to-indigo-600 flex items-center justify-center shadow-md shadow-emerald-500/25 ring-2 ring-emerald-500/30">
               <Bot className="w-6 h-6 text-white" />
