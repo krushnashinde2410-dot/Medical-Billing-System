@@ -89,22 +89,6 @@ export default function BillingSettings() {
     reader.readAsDataURL(file);
   };
 
-  const patientMethods = Array.isArray(local.patientEntryMethods) ? local.patientEntryMethods : [
-    { id: 'existing_patient', name: 'Existing Patient', description: 'Select a registered patient.', flow: 'existing', enabled: true, order: 1 },
-    { id: 'walk_in', name: 'Walk-in', description: 'Bill an unregistered walk-in customer.', flow: 'walk_in', enabled: true, order: 2 },
-    { id: 'new_patient', name: 'New Patient Entry', description: 'Enter new patient details.', flow: 'new_patient', enabled: true, order: 3 },
-    { id: 'appointment_patient', name: 'Appointment Patient', description: 'Use the existing-patient selection workflow for an appointment.', flow: 'existing', enabled: false, order: 4 },
-    { id: 'doctor_referred', name: 'Doctor-Referred Patient', description: 'Use the existing-patient selection workflow for a doctor referral.', flow: 'existing', enabled: false, order: 5 },
-    { id: 'emergency_patient', name: 'Emergency Patient', description: 'Use the walk-in workflow for an emergency patient.', flow: 'walk_in', enabled: false, order: 6 },
-    { id: 'follow_up_patient', name: 'Follow-up Patient', description: 'Use the existing-patient selection workflow for a follow-up visit.', flow: 'existing', enabled: false, order: 7 },
-    { id: 'home_visit_patient', name: 'Home-Visit Patient', description: 'Use the walk-in workflow for a home-visit patient.', flow: 'walk_in', enabled: false, order: 8 },
-  ];
-  const updatePatientMethods = (next) => setLocal((prev) => ({ ...prev, patientEntryMethods: next.map((method, index) => ({ ...method, order: index + 1 })) }));
-  const addPatientMethod = () => {
-    const id = `custom_${Date.now()}`;
-    updatePatientMethods([...patientMethods, { id, name: 'New billing method', description: '', flow: 'existing', enabled: true }]);
-  };
-
   const handleSave = async () => {
     setSaving(true);
     try {
@@ -229,38 +213,6 @@ export default function BillingSettings() {
           {field('returnVoucherPrefix', 'Return Voucher Prefix')}
           {field('debitNotePrefix', 'Debit Note Prefix')}
         </div>
-      </div>
-
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-          <div>
-            <h3 className="font-extrabold text-sm text-slate-900">Patient Billing Entry Methods</h3>
-            <p className="text-xs text-slate-500 mt-1">The first three methods stay available by default. Enable any additional method here only when you want it to appear in the Billing screen. Rename, reorder, or add options.</p>
-          </div>
-          <button type="button" onClick={addPatientMethod} className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">+ Add Method</button>
-        </div>
-        <div className="space-y-3">
-          {patientMethods.map((method, index) => (
-            <div key={method.id} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_180px_auto] gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
-              <div className="space-y-2">
-                <input aria-label="Method name" value={method.name || ''} onChange={(e) => updatePatientMethods(patientMethods.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-xs font-semibold" placeholder="Method name" />
-                <input aria-label="Method description" value={method.description || ''} onChange={(e) => updatePatientMethods(patientMethods.map((item, i) => i === index ? { ...item, description: e.target.value } : item))} className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-xs" placeholder="Short description (optional)" />
-              </div>
-              <select aria-label="Workflow" value={method.flow || 'existing'} onChange={(e) => updatePatientMethods(patientMethods.map((item, i) => i === index ? { ...item, flow: e.target.value } : item))} className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-xs">
-                <option value="existing">Existing patient search</option>
-                <option value="walk_in">Walk-in details</option>
-                <option value="new_patient">New patient entry</option>
-              </select>
-              <div className="flex items-center gap-1.5">
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 mr-1"><input type="checkbox" checked={method.enabled !== false} onChange={(e) => updatePatientMethods(patientMethods.map((item, i) => i === index ? { ...item, enabled: e.target.checked } : item))} /> Enabled</label>
-                <button type="button" disabled={index === 0} onClick={() => { const next = [...patientMethods]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; updatePatientMethods(next); }} className="px-2 py-1 rounded border bg-white text-xs disabled:opacity-30" title="Move up">↑</button>
-                <button type="button" disabled={index === patientMethods.length - 1} onClick={() => { const next = [...patientMethods]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; updatePatientMethods(next); }} className="px-2 py-1 rounded border bg-white text-xs disabled:opacity-30" title="Move down">↓</button>
-                <button type="button" disabled={['existing_patient','walk_in','new_patient'].includes(method.id)} onClick={() => updatePatientMethods(patientMethods.filter((item) => item.id !== method.id))} className="px-2 py-1 rounded border border-rose-200 bg-white text-rose-700 text-xs disabled:opacity-30" title="Remove custom method">Remove</button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <p className="text-[11px] text-slate-500">Additional labels reuse one of the three supported workflows above. They do not create separate appointment, referral, emergency, or home-visit records.</p>
       </div>
 
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
