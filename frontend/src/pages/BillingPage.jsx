@@ -193,6 +193,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
 
   // Three Billing Methods State (Patient selection modes inside POS)
   const [billingMethod, setBillingMethod] = useState('method_b'); // 'method_a' (Existing) | 'method_b' (Walk-in) | 'method_c' (New Patient)
+  const [activePatientEntryMethodId, setActivePatientEntryMethodId] = useState('walk_in');
   const [billPatientName, setBillPatientName] = useState('Walk-in Customer');
   const [billPatientPhone, setBillPatientPhone] = useState('');
   const [billPatientGender, setBillPatientGender] = useState('Male');
@@ -213,6 +214,45 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
   const barcodeInputRef = useRef(null);
   const discountInputRef = useRef(null);
   const qtyInputRefs = useRef([]);
+
+  const patientEntryMethods = (Array.isArray(storeSettings?.billing?.patientEntryMethods) && storeSettings.billing.patientEntryMethods.length
+    ? storeSettings.billing.patientEntryMethods
+    : [
+        { id: 'existing_patient', name: 'Existing Patient', flow: 'existing', enabled: true, order: 1 },
+        { id: 'walk_in', name: 'Walk-in', flow: 'walk_in', enabled: true, order: 2 },
+        { id: 'new_patient', name: 'New Patient Entry', flow: 'new_patient', enabled: true, order: 3 },
+      ])
+    .filter((method) => method && method.enabled !== false && ['existing', 'walk_in', 'new_patient'].includes(method.flow))
+    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+    .filter((method) => !(activeOpeningMethod === 'patient_first' && !canUseDirectBilling) || method.flow === 'existing');
+
+  const selectPatientEntryMethod = (method) => {
+    setActivePatientEntryMethodId(method.id);
+    const flowToState = { existing: 'method_a', walk_in: 'method_b', new_patient: 'method_c' };
+    setBillingMethod(flowToState[method.flow]);
+    setActiveDropdown(method.flow === 'existing' ? 'patient' : null);
+    if (method.flow === 'existing') {
+      custSearchRef.current?.focus();
+    } else if (method.flow === 'walk_in') {
+      setCustomer(null);
+      setBillPatientName('Walk-in Customer');
+      setBillPatientPhone('');
+      setBillPatientAddress('');
+    } else {
+      setCustomer(null);
+      setBillPatientName('');
+      setBillPatientPhone('');
+      setBillPatientAddress('');
+    }
+  };
+
+  useEffect(() => {
+    const flow = billingMethod === 'method_a' ? 'existing' : billingMethod === 'method_b' ? 'walk_in' : 'new_patient';
+    const matching = patientEntryMethods.find((method) => method.flow === flow);
+    if (matching && !patientEntryMethods.some((method) => method.id === activePatientEntryMethodId && method.flow === flow)) {
+      setActivePatientEntryMethodId(matching.id);
+    }
+  }, [billingMethod, storeSettings]);
 
   const allowedOpeningMethods = billingOpeningPolicy?.allowedMethods || [];
   const canUseDirectBilling = allowedOpeningMethods.includes('direct_billing');
@@ -365,18 +405,19 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
   useEffect(() => {
     async function loadMasterData() {
       try {
-        const [medsRes, batchesRes, custsRes, docsRes, settRes] = await Promise.all([
+        const [medsRes, batchesRes, custsRes, docsRes, settRes, appSettingsRes] = await Promise.all([
           api.getMedicines(),
           api.getBatches(),
           api.getCustomers(),
           api.getDoctors(),
-          api.getSettings()
+          api.getSettings(),
+          api.getAppSettings()
         ]);
         if (medsRes.success) setMedicines(medsRes.medicines || []);
         if (batchesRes.success) setBatches(batchesRes.batches || []);
         if (custsRes.success) setCustomers(custsRes.customers || []);
         if (docsRes.success) setDoctors(docsRes.doctors || []);
-        if (settRes.success && settRes.settings) setStoreSettings(settRes.settings);
+        if (settRes.success && settRes.settings) setStoreSettings({ ...settRes.settings, billing: appSettingsRes?.settings?.billing || {} });
       } catch (err) {
         console.error('Failed to load billing catalog:', err);
       }
@@ -1273,65 +1314,20 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
             <div className="flex flex-wrap items-start gap-3">
               {/* Patient Selection Box */}
               <div className="flex-1 min-w-[320px] max-w-[620px] bg-slate-50/80 p-2.5 rounded-2xl border border-slate-200 relative z-40">
-                {/* Method Switcher Tabs */}
-                <div className="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-xl w-fit mb-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBillingMethod('method_a');
-                      custSearchRef.current?.focus();
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${
-                      billingMethod === 'method_a'
-                        ? 'bg-white text-teal-800 shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <User className="w-3 h-3 text-teal-600" />
-                    <span>Method A: Existing Patient (F2)</span>
-                  </button>
-
-                  {!(activeOpeningMethod === 'patient_first' && !canUseDirectBilling) && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBillingMethod('method_b');
-                          setCustomer(null);
-                          setBillPatientName('Walk-in Customer');
-                          setBillPatientPhone('');
-                          setBillPatientAddress('');
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${
-                          billingMethod === 'method_b'
-                            ? 'bg-white text-amber-800 shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        <Receipt className="w-3 h-3 text-amber-600" />
-                        <span>Method B: Walk-in / Unregistered</span>
+                {/* Configurable Patient Billing Method Switcher */}
+                <div className="flex flex-wrap items-center gap-1 bg-slate-200/70 p-1 rounded-xl w-fit mb-2">
+                  {patientEntryMethods.map((method, index) => {
+                    const flow = method.flow === 'existing' ? 'method_a' : method.flow === 'walk_in' ? 'method_b' : 'method_c';
+                    const selected = activePatientEntryMethodId === method.id || (!activePatientEntryMethodId && billingMethod === flow);
+                    const tone = method.flow === 'existing' ? 'text-teal-800' : method.flow === 'walk_in' ? 'text-amber-800' : 'text-blue-800';
+                    return (
+                      <button key={method.id} type="button" title={method.description || method.name}
+                        onClick={() => { posSound.playClick(); selectPatientEntryMethod(method); }}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${selected ? `bg-white ${tone} shadow-2xs` : 'text-slate-600 hover:text-slate-900'}`}>
+                        <span>{method.name || `Method ${index + 1}`}</span>
                       </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setBillingMethod('method_c');
-                          setCustomer(null);
-                          setBillPatientName('');
-                          setBillPatientPhone('');
-                          setBillPatientAddress('');
-                        }}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition flex items-center gap-1 ${
-                          billingMethod === 'method_c'
-                            ? 'bg-white text-blue-800 shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        <Plus className="w-3 h-3 text-blue-600" />
-                        <span>Method C: New Patient Entry</span>
-                      </button>
-                    </>
-                  )}
+                    );
+                  })}
                 </div>
 
                 {/* METHOD A: SEARCH EXISTING REGISTERED PATIENT */}
