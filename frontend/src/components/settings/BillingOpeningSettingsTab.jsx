@@ -21,24 +21,24 @@ const METHOD_DISPLAY = {
   direct_billing: {
     id: 'direct_billing',
     badge: 'Method 1',
-    name: 'Direct Billing',
-    desc: 'Open POS screen immediately with medicine search, patient/walk-in selection, discounts, GST & checkout.',
+    name: 'Existing Patient',
+    desc: 'Open patient search automatically. Select a registered patient, then continue to billing.',
     icon: ShoppingCart,
     color: 'text-emerald-700 bg-emerald-50 border-emerald-200',
   },
   patient_first: {
     id: 'patient_first',
     badge: 'Method 2',
-    name: 'Patient First',
-    desc: 'Search & select an existing patient or register a new patient first, then open billing linked to that patient.',
+    name: 'New Patient Registration',
+    desc: 'Open the new patient registration form automatically, then continue to billing.',
     icon: UserCheck,
     color: 'text-blue-700 bg-blue-50 border-blue-200',
   },
   billing_dashboard: {
     id: 'billing_dashboard',
     badge: 'Method 3',
-    name: 'Billing Dashboard',
-    desc: 'Open Billing Hub with New Billing, Existing Bills, and Return / Refund options.',
+    name: 'Walk-in Patient',
+    desc: 'Open the billing form directly with the walk-in patient workflow selected.',
     icon: LayoutGrid,
     color: 'text-violet-700 bg-violet-50 border-violet-200',
   },
@@ -268,10 +268,10 @@ export default function BillingOpeningSettingsTab() {
             </div>
             <div>
               <h3 className="font-extrabold text-sm text-slate-900">
-                Billing Opening Methods &amp; Display Order
+                Patient Billing Opening Options &amp; Display Order
               </h3>
               <p className="text-xs text-slate-500">
-                Enable or disable billing entry workflows, control display order, and choose the default opening screen.
+                Choose which patient workflow opens automatically when a user opens the Billing form.
               </p>
             </div>
           </div>
@@ -368,7 +368,7 @@ export default function BillingOpeningSettingsTab() {
         <div className="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
           <div>
             <label className="block text-xs font-bold text-slate-800 mb-1">
-              Default Opening Method (Global)
+              Default Patient Opening Form (Global)
             </label>
             <p className="text-[11px] text-slate-500">
               If only 1 method is enabled, it opens automatically. If multiple are enabled and &ldquo;No Default&rdquo; is chosen, users see a selection screen.
