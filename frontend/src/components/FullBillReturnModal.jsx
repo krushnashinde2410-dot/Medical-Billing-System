@@ -18,6 +18,7 @@ import {
   ClipboardCheck
 } from 'lucide-react';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 import { posSound } from '../utils/sound';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 
@@ -182,6 +183,7 @@ export default function FullBillReturnModal({ onClose, onSuccess, initialInvoice
           {/* Header */}
           <div className="px-6 py-4 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 text-white flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
+              <FormModalBackButton onBack={onClose} />
               <div className="p-2.5 bg-white/10 rounded-2xl backdrop-blur-md">
                 <RotateCcw className="w-5 h-5 text-blue-200" />
               </div>
