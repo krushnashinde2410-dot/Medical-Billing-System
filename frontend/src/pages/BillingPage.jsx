@@ -1328,7 +1328,10 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
                 <div className="flex flex-wrap items-center gap-1 bg-slate-200/70 p-1 rounded-xl w-fit mb-2">
                   {patientEntryMethods.map((method, index) => {
                     const flow = method.flow === 'existing' ? 'method_a' : method.flow === 'walk_in' ? 'method_b' : 'method_c';
-                    const selected = activePatientEntryMethodId === method.id || (!activePatientEntryMethodId && billingMethod === flow);
+                    // The active billing form state is the source of truth.
+                    // A stale saved method ID must never keep "Walk-in" highlighted
+                    // after the configured default opens Existing Patient mode.
+                    const selected = billingMethod === flow;
                     const tone = method.flow === 'existing' ? 'text-teal-800' : method.flow === 'walk_in' ? 'text-amber-800' : 'text-blue-800';
                     return (
                       <button key={method.id} type="button" title={method.description || method.name}
