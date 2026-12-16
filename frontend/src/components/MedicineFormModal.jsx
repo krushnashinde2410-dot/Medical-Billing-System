@@ -128,9 +128,9 @@ export default function MedicineFormModal({
               // Inventory
               batchNumber: primaryBatch?.batchNumber || '',
               barcode: m.barcode || (primaryBatch ? primaryBatch.barcode : '') || '',
-              purchasePrice: primaryBatch?.purchasePrice ?? 0.0,
-              sellingPrice: primaryBatch?.sellingPrice ?? 0.0,
-              mrp: primaryBatch?.mrp ?? 0.0,
+              purchasePrice: primaryBatch?.purchasePrice != null ? String(primaryBatch.purchasePrice) : '',
+              sellingPrice: primaryBatch?.sellingPrice != null ? String(primaryBatch.sellingPrice) : '',
+              mrp: primaryBatch?.mrp != null ? String(primaryBatch.mrp) : '',
               availableQuantity: m.totalStock ?? primaryBatch?.quantity ?? 0,
               minimumStock: m.minimumStock || 10,
               unit: m.unit || 'Strip',
@@ -205,7 +205,22 @@ export default function MedicineFormModal({
       return false;
     }
 
-    if (Number(form.sellingPrice) > Number(form.mrp) && Number(form.mrp) > 0) {
+    const requiredPrices = [
+      ['purchasePrice', 'Purchase Price'],
+      ['sellingPrice', 'Selling Price'],
+      ['mrp', 'MRP']
+    ];
+    for (const [field, label] of requiredPrices) {
+      const rawValue = String(form[field] ?? '').trim();
+      const amount = Number(rawValue);
+      if (!rawValue || !Number.isFinite(amount) || amount <= 0) {
+        setActiveTab('pricing');
+        setErrorMsg(`${label} is required and must be greater than ₹0. Enter a valid amount.`);
+        return false;
+      }
+    }
+
+    if (Number(form.sellingPrice) > Number(form.mrp)) {
       setActiveTab('pricing');
       setErrorMsg(`Selling Price (₹${form.sellingPrice}) cannot exceed MRP (₹${form.mrp}).`);
       return false;
@@ -250,9 +265,9 @@ export default function MedicineFormModal({
         payload.initialBatch = {
           batchNumber: form.batchNumber.trim(),
           barcode: form.barcode.trim(),
-          purchasePrice: Number(form.purchasePrice) || 0.0,
-          sellingPrice: Number(form.sellingPrice) || Number(form.mrp) || 0.0,
-          mrp: Number(form.mrp) || 0.0,
+          purchasePrice: Number(form.purchasePrice),
+          sellingPrice: Number(form.sellingPrice),
+          mrp: Number(form.mrp),
           quantity: Number(form.availableQuantity) || 0,
           manufacturingDate: form.manufacturingDate,
           expiryDate: form.expiryDate,
@@ -275,9 +290,9 @@ export default function MedicineFormModal({
           barcode: form.barcode.trim(),
           expiryDate: form.expiryDate,
           manufacturingDate: form.manufacturingDate,
-          purchasePrice: Number(form.purchasePrice) || 0,
-          sellingPrice: Number(form.sellingPrice) || Number(form.mrp) || 0,
-          mrp: Number(form.mrp) || 0,
+          purchasePrice: Number(form.purchasePrice),
+          sellingPrice: Number(form.sellingPrice),
+          mrp: Number(form.mrp),
           quantity: Number(form.availableQuantity) || 0,
           supplierName: form.supplierName.trim(),
           status: form.status
@@ -704,13 +719,16 @@ export default function MedicineFormModal({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                       <div>
-                        <label className="font-bold text-slate-700 block mb-1">Purchase Price (₹)</label>
+                        <label className="font-bold text-slate-700 block mb-1">
+                          Purchase Price (₹) <span className="text-rose-500">*</span>
+                        </label>
                         <input
                           type="number"
                           step="0.01"
                           min="0"
                           value={form.purchasePrice}
-                          onChange={(e) => updateField('purchasePrice', Number(e.target.value))}
+                          required
+                          onChange={(e) => updateField('purchasePrice', e.target.value)}
                           className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono font-bold text-slate-900 focus:border-blue-500 outline-none"
                         />
                       </div>
@@ -725,7 +743,7 @@ export default function MedicineFormModal({
                           min="0"
                           required
                           value={form.sellingPrice}
-                          onChange={(e) => updateField('sellingPrice', Number(e.target.value))}
+                          onChange={(e) => updateField('sellingPrice', e.target.value)}
                           className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono font-bold text-blue-700 focus:border-blue-500 outline-none"
                         />
                       </div>
@@ -740,7 +758,7 @@ export default function MedicineFormModal({
                           min="0"
                           required
                           value={form.mrp}
-                          onChange={(e) => updateField('mrp', Number(e.target.value))}
+                          onChange={(e) => updateField('mrp', e.target.value)}
                           className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono font-bold text-emerald-700 focus:border-blue-500 outline-none"
                         />
                       </div>
