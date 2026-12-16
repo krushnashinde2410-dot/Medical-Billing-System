@@ -8,6 +8,7 @@ import { useModules } from '../context/ModuleContext';
 import { getSortedMenus, UTILITY_COMMANDS } from '../config/kmenu';
 import { getWindowTitle, WINDOW_IDS } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function QuickMenuModal({
   isOpen,
@@ -194,6 +195,7 @@ export default function QuickMenuModal({
 
           {/* Status Footer */}
           <div className="shrink-0 p-3 bg-slate-50 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between font-sans">
+        <FormModalBackButton onBack={onClose} />
             <span>{getWindowTitle(WINDOW_IDS.QUICK_MENU, 'Quick Command Palette')}</span>
             <span>{filtered.length} actions available</span>
           </div>
