@@ -9,6 +9,9 @@ import {
 import { api } from '../../api';
 import { WINDOW_IDS, getWindowTitle } from '../../config/mmenu';
 import { posSound } from '../../utils/sound';
+import FormFieldLibraryTab from './FormFieldLibraryTab';
+import ModuleFieldAccessSettings from './ModuleFieldAccessSettings';
+import BillingOpeningSettingsTab from '../../components/settings/BillingOpeningSettingsTab';
 
 const FIELD_TYPES = [
   { value: 'short_text', label: '1. Short Text (Single Line)' },
@@ -469,12 +472,43 @@ export default function FormBuilderSettings() {
             <Edit3 className="w-3.5 h-3.5 text-teal-600" />
             Form Structure Editor
           </button>
+          <button
+            onClick={() => { posSound.playClick(); setActiveTab('library'); }}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition ${
+              activeTab === 'library' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5 text-purple-600" />
+            Reusable Field Library
+          </button>
+          <button
+            onClick={() => { posSound.playClick(); setActiveTab('billing'); }}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition ${
+              activeTab === 'billing' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Sliders className="w-3.5 h-3.5 text-amber-600" />
+            Billing Opening
+          </button>
+          <button
+            onClick={() => { posSound.playClick(); setActiveTab('permissions'); }}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition ${
+              activeTab === 'permissions' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
+            Role Permissions
+          </button>
         </div>
       </div>
 
       {/* ════════════════════════════════════════════════════════════════════════ */}
       {/* TAB 1: FORM MANAGEMENT DASHBOARD (ALL FORMS TABLE)                      */}
       {/* ════════════════════════════════════════════════════════════════════════ */}
+      {activeTab === 'library' && <FormFieldLibraryTab notify={notify} />}
+      {activeTab === 'billing' && <BillingOpeningSettingsTab />}
+      {activeTab === 'permissions' && <ModuleFieldAccessSettings />}
+
       {activeTab === 'dashboard' && (
         <div className="space-y-4">
           <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">

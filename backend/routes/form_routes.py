@@ -75,6 +75,39 @@ class FieldUpdateRequest(BaseModel):
     displayOrder: Optional[int] = None
     isActive: Optional[bool] = None
 
+
+class FieldLibraryCreateRequest(BaseModel):
+    fieldLabel: str
+    fieldType: str = "short_text"
+    fieldKey: Optional[str] = None
+    description: Optional[str] = ""
+    placeholder: Optional[str] = ""
+    defaultValue: Optional[Any] = None
+    helpText: Optional[str] = ""
+    options: Optional[List[Dict[str, Any]]] = None
+    validationRules: Optional[Dict[str, Any]] = None
+    columnWidth: Optional[str] = "half"
+
+class FieldLibraryUpdateRequest(BaseModel):
+    fieldLabel: Optional[str] = None
+    fieldType: Optional[str] = None
+    description: Optional[str] = None
+    placeholder: Optional[str] = None
+    defaultValue: Optional[Any] = None
+    helpText: Optional[str] = None
+    options: Optional[List[Dict[str, Any]]] = None
+    validationRules: Optional[Dict[str, Any]] = None
+    columnWidth: Optional[str] = None
+    isActive: Optional[bool] = None
+
+class FieldLibraryAssignRequest(BaseModel):
+    sectionId: str
+    isRequired: Optional[bool] = False
+    isVisible: Optional[bool] = True
+    isReadOnly: Optional[bool] = False
+    isRestricted: Optional[bool] = False
+    columnWidth: Optional[str] = None
+
 class FieldReorderRequest(BaseModel):
     orderedFieldIds: List[str]
 
@@ -124,6 +157,44 @@ def list_forms(
         "forms": forms,
         "supportedFieldTypes": SUPPORTED_FIELD_TYPES
     }
+
+
+
+# ============================================================================
+# 1a. Central Reusable Field Library (before the dynamic /{form_code} route)
+# ============================================================================
+
+@router.get("/field-library")
+def list_field_library(current_user: Dict[str, Any] = Depends(require_admin)):
+    return {"success": True, "fields": FormBuilderEngine.get_field_library(get_db())}
+
+@router.post("/field-library")
+def create_field_library_item(payload: FieldLibraryCreateRequest, current_user: Dict[str, Any] = Depends(require_admin)):
+    item, message = FormBuilderEngine.create_field_library_item(
+        get_db(), payload.dict(exclude_unset=True), changed_by=current_user.get("username", "ADMIN")
+    )
+    if not item:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
+    return {"success": True, "field": item, "message": message}
+
+@router.put("/field-library/{library_id}")
+def update_field_library_item(library_id: str, payload: FieldLibraryUpdateRequest, current_user: Dict[str, Any] = Depends(require_admin)):
+    ok, message = FormBuilderEngine.update_field_library_item(
+        get_db(), library_id, payload.dict(exclude_unset=True), changed_by=current_user.get("username", "ADMIN")
+    )
+    if not ok:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
+    return {"success": True, "message": message}
+
+@router.post("/{form_code}/field-library/{library_id}/assign")
+def assign_field_library_item(form_code: str, library_id: str, payload: FieldLibraryAssignRequest, current_user: Dict[str, Any] = Depends(require_admin)):
+    field, message = FormBuilderEngine.assign_library_field(
+        get_db(), form_code, library_id, payload.sectionId,
+        overrides=payload.dict(exclude_unset=True), changed_by=current_user.get("username", "ADMIN")
+    )
+    if not field:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
+    return {"success": True, "field": field, "message": message}
 
 
 # ============================================================================
