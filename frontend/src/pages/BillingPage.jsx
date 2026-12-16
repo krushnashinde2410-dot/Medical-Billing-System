@@ -1128,14 +1128,20 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
               type="button"
               onClick={() => {
                 if (activeOpeningMethod === 'patient_first' && !canUseDirectBilling) {
-                  if (customer) {
-                    setBillingView('pos');
-                  } else {
-                    setBillingView('patient_first');
-                  }
+                  setBillingMethod('method_c');
+                  setCustomer(null);
+                  setPatientFirstNewPrefill('');
+                  setEditingCustomer(null);
+                  setBillingView('pos');
+                  setIsNewCustomerModalOpen(true);
                   return;
                 }
                 if (activeOpeningMethod === 'billing_dashboard' && !canUseDirectBilling) {
+                  setBillingMethod('method_b');
+                  setCustomer(null);
+                  setBillPatientName('Walk-in Customer');
+                  setBillPatientPhone('');
+                  setBillPatientAddress('');
                   setBillingView('pos');
                   return;
                 }
