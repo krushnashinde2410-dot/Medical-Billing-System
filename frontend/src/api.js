@@ -728,6 +728,10 @@ export const api = {
   // =========================================================================
   // Form Builder, Submodules & Field Access Control
   // =========================================================================
+  getFieldLibrary: (opts = {}) => request('/api/forms/field-library', { cacheTtlMs: 30000, ...opts }),
+  createFieldLibraryItem: (data) => request('/api/forms/field-library', { method: 'POST', body: JSON.stringify(data) }),
+  updateFieldLibraryItem: (libraryId, data) => request(`/api/forms/field-library/${encodeURIComponent(libraryId)}`, { method: 'PUT', body: JSON.stringify(data) }),
+  assignLibraryField: (formCode, libraryId, data) => request(`/api/forms/${encodeURIComponent(formCode)}/field-library/${encodeURIComponent(libraryId)}/assign`, { method: 'POST', body: JSON.stringify(data) }),
   getForms: (opts = {}) => request('/api/forms', { cacheTtlMs: 30000, ...opts }),
   getFormDetail: (formCode, opts = {}) => request(`/api/forms/${formCode}`, { cacheTtlMs: 30000, ...opts }),
   createFormSection: (formCode, data) => request(`/api/forms/${formCode}/sections`, { method: 'POST', body: JSON.stringify(data) }),
