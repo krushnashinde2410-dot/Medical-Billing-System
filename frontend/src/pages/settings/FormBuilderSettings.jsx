@@ -752,7 +752,7 @@ export default function FormBuilderSettings() {
                     fieldLabel: '',
                     fieldKey: '',
                     fieldType: 'short_text',
-                    sectionId: formDetail?.sections?.[0]?.id || '',
+                    sectionId: formDetail?.sections?.find(section => !section.isSynthetic)?.id || '',
                     description: '',
                     placeholder: '',
                     defaultValue: '',
@@ -1054,7 +1054,7 @@ export default function FormBuilderSettings() {
                     onChange={(e) => setFieldForm({ ...fieldForm, sectionId: e.target.value })}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg"
                   >
-                    {formDetail?.sections?.map(s => (
+                    {formDetail?.sections?.filter(s => !s.isSynthetic).map(s => (
                       <option key={s.id} value={s.id}>{s.sectionName}</option>
                     ))}
                   </select>
