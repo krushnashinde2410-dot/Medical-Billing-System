@@ -16,6 +16,7 @@ import {
 import { api } from '../api';
 import { WINDOW_IDS, getWindowTitle } from '../config/mmenu';
 import GlobalModalPortal from './GlobalModalPortal';
+import FormModalBackButton from './FormModalBackButton';
 
 export default function DoctorHistoryModal({ isOpen, onClose }) {
   if (!isOpen) return null;
@@ -81,6 +82,7 @@ export default function DoctorHistoryModal({ isOpen, onClose }) {
       >
         {/* Header */}
         <div className="shrink-0 bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-700 px-5 sm:px-6 py-4 flex items-center justify-between text-white">
+        <FormModalBackButton onBack={onClose} />
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-bold">
               <History className="w-5 h-5 text-white" />
