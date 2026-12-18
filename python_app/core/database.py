@@ -67,6 +67,7 @@ class JSONDatabase:
                     "MONGODB_DATABASE", "aarogyam_medical_billing"
                 ).strip() or "aarogyam_medical_billing"
                 timeout_ms = int(os.environ.get("MONGODB_CONNECT_TIMEOUT_MS", "10000"))
+                self._mongo_loaded = False
                 self._mongo_client = MongoClient(
                     uri,
                     serverSelectionTimeoutMS=timeout_ms,
@@ -82,8 +83,10 @@ class JSONDatabase:
             self._ensure_defaults()
             self._initialized = True
 
-    def load(self):
+    def load(self, force: bool = False):
         with self._lock:
+            if self.backend == "mongodb" and getattr(self, "_mongo_loaded", False) and not force:
+                return
             if self.backend == "json_test":
                 if os.path.exists(self.db_file):
                     try:
@@ -115,6 +118,7 @@ class JSONDatabase:
                         "sequences": meta.get("values", {}) or {},
                         "tables": tables,
                     }
+                    self._mongo_loaded = True
                 except Exception as e:
                     raise RuntimeError(f"MongoDB read failed: {e}") from e
 
@@ -164,6 +168,8 @@ class JSONDatabase:
                     )
                 except Exception as e:
                     raise RuntimeError(f"MongoDB write failed: {e}") from e
+            if self.backend == "mongodb":
+                self._mongo_loaded = True
             self._user_index_sig = None
 
     def _ensure_defaults(self):
