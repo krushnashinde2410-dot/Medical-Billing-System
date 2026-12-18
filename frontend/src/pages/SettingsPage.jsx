@@ -99,9 +99,9 @@ export default function SettingsPage({ initialCategory = null, navTs = 0, onOpen
     : activeNavItem?.name || activeCategory;
 
   return (
-    <div className="flex h-full min-h-0 select-none animate-fade-in" style={{ maxHeight: 'calc(100vh - 64px)' }}>
+    <div className="flex h-full min-h-0 min-w-0 select-none animate-fade-in" style={{ maxHeight: 'calc(100dvh - 64px)' }}>
       {/* Sidebar */}
-      <aside className="w-64 flex-shrink-0 bg-slate-50 border-r border-slate-200 flex flex-col overflow-hidden">
+      <aside className="w-44 sm:w-56 lg:w-64 flex-shrink-0 bg-slate-50 border-r border-slate-200 flex flex-col overflow-hidden">
         <div className="p-4 border-b border-slate-200">
           <div className="flex items-center gap-2 mb-3">
             <Settings className="w-5 h-5 text-slate-700" />
@@ -161,11 +161,10 @@ export default function SettingsPage({ initialCategory = null, navTs = 0, onOpen
       </aside>
 
       {/* Content Area */}
-      <main className="flex-1 overflow-y-auto p-6 bg-slate-50/50">
-        <div className="max-w-4xl mx-auto">
+      <main className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-slate-50/50">
+        <div className="w-full max-w-4xl mx-auto">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 mb-5 text-xs text-slate-500">
-            <Settings className="w-3.5 h-3.5" />
             <span>{getMenuName(MENU_IDS.SETTINGS, 'Settings')}</span>
             <ChevronRight className="w-3 h-3" />
             <span className="font-bold text-slate-900">{activeTitle}</span>
