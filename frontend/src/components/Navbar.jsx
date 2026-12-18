@@ -12,10 +12,11 @@ import {
   Clock,
   Wifi,
   WifiOff,
-  ChevronDown
+  ChevronDown,
+  Menu
 } from 'lucide-react';
 
-export default function Navbar({ onOpenAI }) {
+export default function Navbar({ onOpenAI, onOpenMenu }) {
   const { user, logout } = useAuth();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [onlineStatus, setOnlineStatus] = useState(true);
@@ -49,14 +50,23 @@ export default function Navbar({ onOpenAI }) {
   };
 
   return (
-    <header className="h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 lg:px-5 flex items-center justify-between sticky top-0 z-30 select-none shadow-2xs transition-all">
+    <header className="relative z-30 flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200/90 bg-white/95 px-2.5 shadow-2xs backdrop-blur-md transition-all sm:px-4 lg:px-5 select-none">
       {/* Brand & Store Identity */}
-      <div className="flex items-center gap-2.5 sm:gap-3">
+      <button
+        type="button"
+        onClick={() => {
+          posSound.playClick();
+          onOpenMenu?.();
+        }}
+        aria-label="Open navigation menu"
+        aria-haspopup="dialog"
+        className="flex min-w-0 items-center gap-2.5 rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 sm:gap-3"
+      >
         <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 via-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-xs ring-2 ring-emerald-100/70 shrink-0">
           <Activity className="w-5 h-5 text-white" strokeWidth={2.5} />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h1 className="font-extrabold text-slate-900 text-base tracking-tight leading-none">
               Aarogyam
@@ -69,7 +79,7 @@ export default function Navbar({ onOpenAI }) {
             Smart Medical Billing &amp; Dispensary
           </p>
         </div>
-      </div>
+      </button>
 
       {/* Middle — Clock & Server Status */}
       <div className="hidden lg:flex items-center gap-2.5 text-xs">
@@ -117,7 +127,7 @@ export default function Navbar({ onOpenAI }) {
       </div>
 
       {/* Right Controls & User Profile */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
         {/* Sound FX Toggle */}
         <button
           onClick={toggleSound}
@@ -134,11 +144,11 @@ export default function Navbar({ onOpenAI }) {
         {/* AI Copilot */}
         <button
           onClick={onOpenAI}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:from-emerald-700 hover:to-indigo-700 text-white rounded-lg text-xs font-bold transition-all hover:shadow-xs active:scale-95"
+          className="flex items-center gap-1.5 px-2 py-2 sm:px-3 sm:py-1.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-600 hover:from-emerald-700 hover:to-indigo-700 text-white rounded-lg text-xs font-bold transition-all hover:shadow-xs active:scale-95"
           title="ChatGPT Medical Copilot"
         >
           <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-          <span>AI Copilot</span>
+          <span className="hidden sm:inline">AI Copilot</span>
         </button>
 
         {/* User Profile Pill & Dropdown */}
