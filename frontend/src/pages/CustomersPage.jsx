@@ -348,7 +348,7 @@ export default function CustomersPage({ initialAction = null, navTs = 0 }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/70 p-4 sm:p-6 lg:p-7 select-none space-y-5 max-w-7xl mx-auto">
+    <div className="relative isolate w-full min-h-full min-w-0 bg-slate-50/70 p-3 sm:p-5 lg:p-7 select-none space-y-5 max-w-7xl mx-auto">
       {/* Toast Alert Banner */}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-[2000] bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold border border-slate-700 animate-slide-in">
