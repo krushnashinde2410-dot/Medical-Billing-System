@@ -77,12 +77,17 @@ export default function Sidebar({ isOpen, onClose, currentTab, currentSubTab, se
   // Focus search input when menu opens
   useEffect(() => {
     if (isOpen) {
+      const previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
       setSearchQuery('');
       setSelectedIndex(0);
       const timer = setTimeout(() => {
         searchInputRef.current?.focus();
       }, 60);
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+        document.body.style.overflow = previousBodyOverflow;
+      };
     }
   }, [isOpen]);
 
@@ -141,6 +146,9 @@ export default function Sidebar({ isOpen, onClose, currentTab, currentSubTab, se
         onKeyDown={handleKeyDown}
       >
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
           className="relative flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl sm:h-auto sm:max-h-[88dvh] sm:max-w-xl sm:rounded-2xl sm:rounded-3xl"
           style={{
             boxShadow: '0 25px 70px -10px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,0,0,0.06)'
