@@ -12,8 +12,7 @@ import {
   Clock,
   Wifi,
   WifiOff,
-  ChevronDown,
-  Menu
+  ChevronDown
 } from 'lucide-react';
 
 export default function Navbar({ onOpenAI, onOpenMenu }) {
