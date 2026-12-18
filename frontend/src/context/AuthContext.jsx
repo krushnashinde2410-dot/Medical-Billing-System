@@ -9,7 +9,8 @@ export function AuthProvider({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getToken() && getCurrentUserFromStorage()));
   const [effectivePermissions, setEffectivePermissions] = useState({});
   const [billingOpeningPolicy, setBillingOpeningPolicy] = useState(null);
-  // Render cached sessions immediately; unauthenticated users go straight to LoginPage.
+  // Do not block the first render on a network round-trip. Cached sessions render immediately;
+  // users without a session see the login form immediately.
   const [loading, setLoading] = useState(false);
 
   const refreshBillingOpeningPolicy = useCallback(async () => {
@@ -20,7 +21,12 @@ export function AuthProvider({ children }) {
         return res.policy;
       }
     } catch (err) {
-      console.warn(  // Validate a stored session in the background. Never auto-login with a hardcoded admin password.
+      console.warn('Failed to load billing opening policy:', err.message);
+    }
+    return null;
+  }, []);
+
+  // Validate a stored session in the background. Never auto-login with a hardcoded admin password.
   const validateSession = useCallback(async () => {
     const existingToken = getToken();
     if (!existingToken) {
@@ -41,7 +47,7 @@ export function AuthProvider({ children }) {
       if (res.billingOpening) {
         setBillingOpeningPolicy(res.billingOpening);
       } else {
-        // Do not block the application shell on this secondary settings request.
+        // This is secondary configuration; it must not delay the application shell.
         refreshBillingOpeningPolicy();
       }
     } catch {
@@ -60,20 +66,10 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     validateSession();
   }, [validateSession]);
-lingOpeningPolicy]);
-
-  useEffect(() => {
-    validateSession();
-  }, [validateSession]);
 
   /**
    * Main Login Integration Contract Interface
-   * Called by the user's separately developed login module to supply an authenticated session.
-   *
-   * @param {Object} sessionPayload
-   *   @param {string} sessionPayload.token - JWT Bearer token
-   *   @param {Object} sessionPayload.user - User details { userId, username, fullName, role, isActive }
-   *   @param {Object} [sessionPayload.session] - Optional session contract details
+   * Called by an external login module to supply an authenticated session.
    */
   const setSession = (sessionPayload) => {
     if (!sessionPayload || !sessionPayload.token) {
@@ -103,9 +99,6 @@ lingOpeningPolicy]);
     return true;
   };
 
-  /**
-   * Log in with username and password
-   */
   const login = async (username, password) => {
     const res = await api.login(username, password);
     if (res.success && res.token) {
@@ -127,7 +120,9 @@ lingOpeningPolicy]);
           const permRes = await api.getMyEffectivePermissions();
           if (permRes.success) {
             setEffectivePermissions(permRes.effectivePermissions || {});
-            if (permRes.billingOpening) setBillingOpeningPolicy(permRes.billingOpening);
+            if (permRes.billingOpening) {
+              setBillingOpeningPolicy(permRes.billingOpening);
+            }
           }
         } catch {}
       }
@@ -136,9 +131,6 @@ lingOpeningPolicy]);
     throw new Error(res.error || res.detail || 'Login failed');
   };
 
-  /**
-   * Invalidate and clear current session
-   */
   const clearSession = () => {
     setToken('');
     setCurrentUserInStorage(null);
@@ -157,7 +149,6 @@ lingOpeningPolicy]);
     await validateSession();
   };
 
-  // Global window bridge for external or separately bundled login components
   useEffect(() => {
     window.AarogyamSession = {
       setSession,
@@ -172,7 +163,6 @@ lingOpeningPolicy]);
     };
   }, [user, token, isAuthenticated, effectivePermissions]);
 
-  // Architectural Query Interfaces
   const getCurrentUser = () => user;
   const getUserRole = () => (user?.role || '').toUpperCase().trim() || null;
   const isUserAuthenticated = () => Boolean(isAuthenticated && user);
