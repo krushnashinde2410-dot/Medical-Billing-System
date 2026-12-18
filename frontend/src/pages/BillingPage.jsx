@@ -580,14 +580,15 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
     posSound.playScan();
     // Find earliest expiring non-expired batch for this medicine (FEFO)
     const today = new Date().toISOString().split('T')[0];
+    const medicineKeys = [med.id, med.medicineId, med._id].filter(Boolean).map(String);
     const medBatches = batches.filter(
       (b) =>
-        (b.medicineId === med.id || b.medicineId === med.medicineId) &&
-        b.quantity > 0 &&
-        (!b.expiryDate || b.expiryDate >= today)
+        medicineKeys.includes(String(b.medicineId || '')) &&
+        Number(b.quantity || 0) > 0 &&
+        (!b.expiryDate || String(b.expiryDate).slice(0, 10) >= today)
     );
     medBatches.sort((a, b) => (a.expiryDate || '9999').localeCompare(b.expiryDate || '9999'));
-    const fefoBatch = medBatches[0] || null;
+    const fefoBatch = medBatches[0] || med.activeBatch || null;
 
     addItem(med, fefoBatch, 1);
     setLastAddedMedicine(med);
