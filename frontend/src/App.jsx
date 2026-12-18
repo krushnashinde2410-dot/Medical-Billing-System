@@ -435,7 +435,7 @@ function AppContent() {
         />
 
         {/* Full-width Single Window */}
-        <main className={`flex-1 min-h-0 min-w-0 w-full ${currentTab === 'billing' ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}>
+        <main key={currentTab} className={`relative isolate z-0 flex-1 min-h-0 min-w-0 w-full ${currentTab === 'billing' ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}>
           {currentTab === 'billing' && (
             <ModuleAccessGate
               moduleId="billing"
