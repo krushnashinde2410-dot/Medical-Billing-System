@@ -24,7 +24,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.pdfgen import canvas
 
-from python_app.core.models import Medicine, MedicineBatch
+from python_app.core.models import Medicine, MedicineBatch, parse_money
 from python_app.core.database import JSONDatabase, get_iso_now
 
 # Supported Medicine Import/Export Header Spec
@@ -159,8 +159,9 @@ class MedicineImportExportManager:
                 stock_map[med_id] = stock_map.get(med_id, 0) + qty
                 
                 # Prices
-                p_price = float(b.get('purchasePrice') or 0.0)
-                mrp_price = float(b.get('mrp') or b.get('sellingPrice') or 0.0)
+                p_price = parse_money(b.get('purchasePrice'))
+                mrp_raw = b.get('mrp') if b.get('mrp') not in (None, '') else b.get('sellingPrice')
+                mrp_price = parse_money(mrp_raw)
                 val_purchase += (qty * p_price)
                 val_mrp += (qty * mrp_price)
                 
