@@ -4,8 +4,8 @@ import { Activity, Lock, User, ArrowRight, ShieldCheck, AlertCircle } from 'luci
 import { posSound } from '../utils/sound';
 
 export default function LoginPage() {
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
@@ -24,11 +24,6 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleQuickFill = (u, p) => {
-    setUsername(u);
-    setPassword(p);
   };
 
   return (
@@ -83,13 +78,6 @@ export default function LoginPage() {
               <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
                 Password
               </label>
-              <button
-                type="button"
-                onClick={() => handleQuickFill('admin', 'admin123')}
-                className="text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold transition"
-              >
-                Auto-Fill Demo
-              </button>
             </div>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
