@@ -1,4 +1,4 @@
-# MongoDB-backed application database with a JSON fixture adapter for isolated tests
+# JSON Database Engine directly interfacing with data/medical_shop_store.json
 import os
 import json
 import uuid
@@ -41,8 +41,7 @@ class JSONDatabase:
         with self._lock:
             requested_backend = "json_test" if data_dir is not None else "mongodb"
             if getattr(self, "_initialized", False) and self.backend == requested_backend:
-                if requested_backend == "mongodb" or getattr(self, "data_dir", None) == data_dir:
-                    return
+                return
 
             self.backend = requested_backend
             self._user_index_sig = None
@@ -73,6 +72,7 @@ class JSONDatabase:
                     serverSelectionTimeoutMS=timeout_ms,
                     connectTimeoutMS=timeout_ms,
                     appname="AarogyamMedicalBilling",
+                    retryWrites=True,
                 )
                 self._mongo_client.admin.command("ping")
                 self._mongo_db = self._mongo_client[self.mongo_database_name]
