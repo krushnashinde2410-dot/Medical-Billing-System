@@ -16,7 +16,6 @@ from typing import Any, Dict, List, Optional, Tuple
 logger = logging.getLogger("aarogyam.backup")
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_FILE = os.path.join(ROOT_DIR, "data", "medical_shop_store.json")
 BACKUP_HISTORY_FILE = os.path.join(ROOT_DIR, "backups", "backup_history.json")
 BACKUP_LOG_FILE = os.path.join(ROOT_DIR, "backups", "scheduler.log")
 
@@ -108,13 +107,11 @@ class BackupManager:
         Create a full JSON backup of all application data.
         Returns backup metadata dict on success, raises on failure.
         """
-        if not os.path.exists(DATA_FILE):
-            raise FileNotFoundError(f"Data file not found: {DATA_FILE}")
-
-        # Load source data
-        with open(DATA_FILE, "r", encoding="utf-8") as f:
-            raw_data = json.load(f)
-
+        # Export a consistent application snapshot from MongoDB.
+        from backend.database_adapter import get_db
+        db = get_db()
+        db.load()
+        raw_data = db._data
         tables = raw_data.get("tables", {})
 
         # Build record counts
@@ -262,9 +259,14 @@ class BackupManager:
         safety = self.create_safety_backup()
 
         try:
-            # Load current data
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                current_data = json.load(f)
+            # Load current MongoDB data before applying the selected backup scope.
+            from backend.database_adapter import get_db
+            db = get_db()
+            db.load()
+            current_data = {
+                "sequences": dict(db._data.get("sequences", {})),
+                "tables": {name: list(rows) for name, rows in db._data.get("tables", {}).items()},
+            }
 
             backup_tables = backup_doc.get("data", {})
 
@@ -290,11 +292,10 @@ class BackupManager:
             else:
                 raise ValueError("mode must be 'full' or 'selective' (with categories)")
 
-            # Atomic write
-            temp_path = DATA_FILE + ".restore_tmp"
-            with open(temp_path, "w", encoding="utf-8") as f:
-                json.dump(current_data, f, indent=2, ensure_ascii=False)
-            os.replace(temp_path, DATA_FILE)
+            # Persist the restored snapshot back to MongoDB.
+            db._data = current_data
+            db.save()
+            db.load()
 
             # Ensure form builder schema is seeded
             try:

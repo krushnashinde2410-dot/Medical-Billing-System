@@ -19,9 +19,16 @@ def get_iso_now() -> str:
     return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 class JSONDatabase:
+    """
+    MongoDB-backed application store.
+
+    The existing JSON-shaped in-memory interface is intentionally preserved so
+    existing domain methods and API routes continue to work. Production uses
+    MongoDB collections; passing data_dir explicitly is reserved for isolated
+    legacy unit-test fixtures only.
+    """
     _instance = None
     _lock = threading.RLock()
-    _active_data_dir = 'data'
 
     def __new__(cls, data_dir: Optional[str] = None, *args, **kwargs):
         if not cls._instance:
@@ -32,88 +39,132 @@ class JSONDatabase:
 
     def __init__(self, data_dir: Optional[str] = None):
         with self._lock:
-            target_dir = data_dir if data_dir is not None else JSONDatabase._active_data_dir
-            if data_dir is not None:
-                JSONDatabase._active_data_dir = data_dir
+            requested_backend = "json_test" if data_dir is not None else "mongodb"
+            if getattr(self, "_initialized", False) and self.backend == requested_backend:
+                return
 
-            if not hasattr(self, 'data_dir') or self.data_dir != target_dir:
-                self.data_dir = target_dir
-                self.db_file = os.path.join(target_dir, 'medical_shop_store.json')
-                os.makedirs(target_dir, exist_ok=True)
-                self._data: Dict[str, Any] = {'sequences': {}, 'tables': {}}
+            self.backend = requested_backend
+            self._user_index_sig = None
+            self._users_by_username: Dict[str, Dict[str, Any]] = {}
+            self._users_by_id: Dict[str, Dict[str, Any]] = {}
+            self._data: Dict[str, Any] = {"sequences": {}, "tables": {}}
+
+            if self.backend == "json_test":
+                self.data_dir = data_dir
+                self.db_file = os.path.join(data_dir, "medical_shop_store.json")
+                os.makedirs(data_dir, exist_ok=True)
                 self._last_stat = None
-                self._user_index_sig = None
-                self._users_by_username: Dict[str, Dict[str, Any]] = {}
-                self._users_by_id: Dict[str, Dict[str, Any]] = {}
                 self.load()
-                self._ensure_defaults()
-                self._initialized = True
+            else:
+                uri = os.environ.get("MONGODB_URI", "").strip()
+                if not uri:
+                    raise RuntimeError(
+                        "MONGODB_URI is required. Configure it in your environment; "
+                        "the application will not silently fall back to local JSON storage."
+                    )
+                from pymongo import MongoClient
+                self.mongo_database_name = os.environ.get(
+                    "MONGODB_DATABASE", "aarogyam_medical_billing"
+                ).strip() or "aarogyam_medical_billing"
+                timeout_ms = int(os.environ.get("MONGODB_CONNECT_TIMEOUT_MS", "10000"))
+                self._mongo_client = MongoClient(
+                    uri,
+                    serverSelectionTimeoutMS=timeout_ms,
+                    connectTimeoutMS=timeout_ms,
+                    appname="AarogyamMedicalBilling",
+                    retryWrites=True,
+                )
+                self._mongo_client.admin.command("ping")
+                self._mongo_db = self._mongo_client[self.mongo_database_name]
+                self.db_file = None
+                self.load()
 
-    def _update_last_stat(self):
-        try:
-            st = os.stat(self.db_file)
-            self._last_stat = (st.st_mtime_ns, st.st_size)
-        except OSError:
-            self._last_stat = None
+            self._ensure_defaults()
+            self._initialized = True
 
     def load(self):
         with self._lock:
-            if os.path.exists(self.db_file):
-                try:
-                    st = os.stat(self.db_file)
-                    sig = (st.st_mtime_ns, st.st_size)
-                    if getattr(self, '_last_stat', None) == sig and self._data.get('tables'):
-                        return
-                    with open(self.db_file, 'r', encoding='utf-8') as f:
-                        self._data = json.load(f)
-                    self._last_stat = sig
-                    self._user_index_sig = None
-                except Exception as e:
-                    print(f'Error reading database: {e}')
-                    self._data = {'sequences': {}, 'tables': {}}
+            if self.backend == "json_test":
+                if os.path.exists(self.db_file):
+                    try:
+                        st = os.stat(self.db_file)
+                        sig = (st.st_mtime_ns, st.st_size)
+                        if getattr(self, "_last_stat", None) == sig and self._data.get("tables"):
+                            return
+                        with open(self.db_file, "r", encoding="utf-8") as f:
+                            self._data = json.load(f)
+                        self._last_stat = sig
+                    except Exception as e:
+                        raise RuntimeError(f"Unable to read test database fixture: {e}") from e
+                else:
+                    self._data = {"sequences": {}, "tables": {}}
                     self._last_stat = None
-                    self._user_index_sig = None
             else:
-                self._data = {'sequences': {}, 'tables': {}}
-                self._last_stat = None
-                self._user_index_sig = None
+                try:
+                    meta = self._mongo_db["_app_meta"].find_one({"_id": "sequences"}) or {}
+                    tables = {}
+                    for collection_name in self._mongo_db.list_collection_names():
+                        if not collection_name.startswith("app_table_"):
+                            continue
+                        table_name = collection_name[len("app_table_"):]
+                        tables[table_name] = [
+                            item.get("payload", {})
+                            for item in self._mongo_db[collection_name].find({}, {"payload": 1})
+                        ]
+                    self._data = {
+                        "sequences": meta.get("values", {}) or {},
+                        "tables": tables,
+                    }
+                except Exception as e:
+                    raise RuntimeError(f"MongoDB read failed: {e}") from e
 
-            if 'tables' not in self._data:
-                self._data['tables'] = {}
-            if 'sequences' not in self._data:
-                self._data['sequences'] = {}
+            self._data.setdefault("tables", {})
+            self._data.setdefault("sequences", {})
+            self._user_index_sig = None
 
     def save(self):
         with self._lock:
-            import time
-            os.makedirs(os.path.dirname(os.path.abspath(self.db_file)), exist_ok=True)
-            temp_file = f"{self.db_file}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
-            try:
-                with open(temp_file, 'w', encoding='utf-8') as f:
-                    json.dump(self._data, f, indent=2)
-                for attempt in range(25):
-                    try:
-                        os.replace(temp_file, self.db_file)
-                        temp_file = None
-                        break
-                    except PermissionError:
-                        if attempt == 24:
-                            # Fallback if AV/indexer temporarily blocks rename-over-target on Windows
-                            try:
-                                with open(self.db_file, 'w', encoding='utf-8') as out_f:
-                                    json.dump(self._data, out_f, indent=2)
-                                break
-                            except PermissionError:
+            if self.backend == "json_test":
+                import time
+                os.makedirs(os.path.dirname(os.path.abspath(self.db_file)), exist_ok=True)
+                temp_file = f"{self.db_file}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
+                try:
+                    with open(temp_file, "w", encoding="utf-8") as f:
+                        json.dump(self._data, f, indent=2)
+                    for attempt in range(25):
+                        try:
+                            os.replace(temp_file, self.db_file)
+                            temp_file = None
+                            break
+                        except PermissionError:
+                            if attempt == 24:
                                 raise
-                        time.sleep(min(0.25, 0.05 * (attempt + 1)))
-                self._update_last_stat()
-                self._user_index_sig = None
-            finally:
-                if temp_file and os.path.exists(temp_file):
-                    try:
-                        os.remove(temp_file)
-                    except OSError:
-                        pass
+                            time.sleep(min(0.25, 0.05 * (attempt + 1)))
+                finally:
+                    if temp_file and os.path.exists(temp_file):
+                        try:
+                            os.remove(temp_file)
+                        except OSError:
+                            pass
+            else:
+                try:
+                    for table_name, rows in self._data.get("tables", {}).items():
+                        safe_name = "".join(ch if ch.isalnum() or ch == "_" else "_" for ch in table_name)
+                        collection = self._mongo_db[f"app_table_{safe_name}"]
+                        collection.delete_many({})
+                        if rows:
+                            collection.insert_many(
+                                [{"payload": row} for row in rows],
+                                ordered=True,
+                            )
+                    self._mongo_db["_app_meta"].replace_one(
+                        {"_id": "sequences"},
+                        {"_id": "sequences", "values": self._data.get("sequences", {})},
+                        upsert=True,
+                    )
+                except Exception as e:
+                    raise RuntimeError(f"MongoDB write failed: {e}") from e
+            self._user_index_sig = None
 
     def _ensure_defaults(self):
         with self._lock:

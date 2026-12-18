@@ -60,7 +60,7 @@ A high-performance, full-stack pharmacy point-of-sale (POS) and inventory manage
 12. **Security & Data Safety**:
     - JWT token authentication with SHA-256 password hashing.
     - In-process background scheduler for automatic daily backups at 12:00 AM (midnight).
-    - Local JSON backup, export, and safe non-destructive restoration.
+    - MongoDB-backed storage with JSON export backups and safe restoration.
     - Comprehensive pre-audit snapshot protection.
 
 ---
@@ -80,9 +80,9 @@ A high-performance, full-stack pharmacy point-of-sale (POS) and inventory manage
 │                           API Routers & Services                       │
 │    (BillingRoutes, MedicineRoutes, InventoryRoutes, ReportRoutes...)   │
 └───────────────────────────────────┬────────────────────────────────────┘
-                                    │ BSON / JSON Engine
+                                    │ MongoDB collections
 ┌───────────────────────────────────▼────────────────────────────────────┐
-│              Persistent JSON Database: data/medical_shop_store.json    │
+│              MongoDB Atlas: app_table_* collections + _app_meta    │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -171,9 +171,9 @@ Medical Billing System/
 │       └── pages/              # Billing, Medicines, Inventory, etc.
 ├── static/                     # Bundled React SPA served by FastAPI
 │   └── index.html
-├── data/                       # Persistent JSON Database
+├── MongoDB Atlas              # Persistent application database
 │   └── medical_shop_store.json
-└── backups/                    # Automated & Manual Backups
+└── backups/                    # JSON export backups (not live database storage)
 ```
 
 ---

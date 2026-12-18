@@ -130,9 +130,10 @@ class BackupService:
         try:
             os.makedirs(backup_dir, exist_ok=True)
             db = JSONDatabase()
-            db.save()
+            db.load()
             master_path = cls.get_master_backup_path(backup_dir)
-            shutil.copy2(db.db_file, master_path)
+            with open(master_path, "w", encoding="utf-8") as backup_file:
+                json.dump(db._data, backup_file, indent=2, ensure_ascii=False)
             now = datetime.now()
             iso_now = get_iso_now()
             date_str = now.strftime('%Y-%m-%d')
@@ -241,7 +242,7 @@ class BackupService:
   <tr><th>Property</th><th>Specification Details</th><th>Verification State</th></tr>
   <tr><td><b>Master Backup File</b></td><td><code>{master_file}</code></td><td><span class='status-badge'>Single Master File</span></td></tr>
   <tr><td><b>File Size</b></td><td>{size_kb} KB</td><td><span class='status-badge'>Complete</span></td></tr>
-  <tr><td><b>Engine & Sync Mode</b></td><td>JSON Master Store (Local & Mobile Sync Active)</td><td><span class='status-badge'>Protected</span></td></tr>
+  <tr><td><b>Engine & Sync Mode</b></td><td>MongoDB Atlas (collection-based persistence)</td><td><span class='status-badge'>Protected</span></td></tr>
 </table>
 <div class='section-title'>* Database Collections & Records Summary</div>
 <table>
@@ -272,7 +273,15 @@ class BackupService:
             if not os.path.exists(backup_file):
                 return False, f'Backup file not found: {backup_file}'
             db = JSONDatabase()
-            shutil.copy2(backup_file, db.db_file)
+            with open(backup_file, "r", encoding="utf-8") as source:
+                restored_data = json.load(source)
+            if not isinstance(restored_data, dict) or not isinstance(restored_data.get("tables"), dict):
+                raise ValueError("Invalid database backup format.")
+            db._data = {
+                "sequences": restored_data.get("sequences", {}),
+                "tables": restored_data.get("tables", {}),
+            }
+            db.save()
             db.load()
             db.log_audit('admin', 'Admin', 'DATABASE_BACKUP_RESTORED', 'SYSTEM', backup_file)
             return True, 'Database restored successfully from master backup.'
