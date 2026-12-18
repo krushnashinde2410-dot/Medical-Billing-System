@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Settings, ChevronRight, Search, Keyboard
+  Settings, ChevronRight, ChevronDown, Search, Keyboard
 } from 'lucide-react';
 import { useContextShortcuts } from '../context/ShortcutContext';
 import { useModules } from '../context/ModuleContext';
@@ -60,6 +60,7 @@ export default function SettingsPage({ initialCategory = null, navTs = 0, onOpen
   const { canViewMenu, canOpenWindow } = useModules();
   const [activeCategory, setActiveCategory] = useState(initialCategory || 'general');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isSettingsMenuOpen, setIsSettingsMenuOpen] = useState(false);
 
   useEffect(() => {
     if (initialCategory) {
@@ -99,15 +100,21 @@ export default function SettingsPage({ initialCategory = null, navTs = 0, onOpen
     : activeNavItem?.name || activeCategory;
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 select-none animate-fade-in" style={{ maxHeight: 'calc(100dvh - 64px)' }}>
-      {/* Sidebar */}
-      <aside className="w-44 sm:w-56 lg:w-64 flex-shrink-0 bg-slate-50 border-r border-slate-200 flex flex-col overflow-hidden">
+    <div className="flex h-full min-h-0 min-w-0 flex-col select-none animate-fade-in" style={{ maxHeight: 'calc(100dvh - 64px)' }}>
+      <div className="relative z-20 shrink-0 border-b border-slate-200 bg-white px-3 py-2 sm:px-4">
+        <button type="button" aria-expanded={isSettingsMenuOpen} aria-controls="settings-category-menu" onClick={() => setIsSettingsMenuOpen((open) => !open)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold text-slate-800 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <Settings className="h-4 w-4 text-slate-600" />
+          <span>{getMenuName(MENU_IDS.SETTINGS, 'Settings')}</span>
+          {isSettingsMenuOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+        </button>
+      </div>
+      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      {isSettingsMenuOpen && (
+      <aside id="settings-category-menu" className="absolute inset-y-0 left-0 z-30 flex w-72 max-w-[88vw] flex-col overflow-hidden border-r border-slate-200 bg-slate-50 shadow-xl sm:relative sm:z-10 sm:w-56 sm:max-w-none sm:shadow-none lg:w-64">
         <div className="p-4 border-b border-slate-200">
           <div className="flex items-center gap-2 mb-3">
             <Settings className="w-5 h-5 text-slate-700" />
-            <h2 className="font-black text-slate-900 text-sm">
-              {getMenuName(MENU_IDS.SETTINGS, 'Settings')}
-            </h2>
+            <h2 className="font-black text-slate-900 text-sm">Settings options</h2>
           </div>
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
@@ -133,6 +140,7 @@ export default function SettingsPage({ initialCategory = null, navTs = 0, onOpen
                   posSound.playClick();
                   setActiveCategory(catId);
                   setSearchQuery('');
+                  setIsSettingsMenuOpen(false);
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition group ${
                   active
@@ -159,6 +167,7 @@ export default function SettingsPage({ initialCategory = null, navTs = 0, onOpen
           <p className="text-xs text-slate-400">Aarogyam ERP v2.0</p>
         </div>
       </aside>
+      )}
 
       {/* Content Area */}
       <main className="flex-1 min-w-0 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-slate-50/50">
@@ -173,6 +182,7 @@ export default function SettingsPage({ initialCategory = null, navTs = 0, onOpen
           <PageFor category={activeCategory} onOpenShortcuts={onOpenShortcuts} />
         </div>
       </main>
+      </div>
     </div>
   );
 }
