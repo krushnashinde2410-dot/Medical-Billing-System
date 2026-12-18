@@ -408,9 +408,10 @@ function AppContent() {
       : 'patient_returns';
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100 text-slate-800 font-sans selection:bg-emerald-600 selection:text-white">
+    <div className="h-[100dvh] min-h-[100svh] min-w-0 flex flex-col overflow-hidden bg-slate-100 text-slate-800 font-sans selection:bg-emerald-600 selection:text-white">
       {/* Top Professional Navbar with Menu Button */}
       <Navbar
+        onOpenMenu={() => setIsMenuOpen((prev) => !prev)}
         onOpenAI={() => openOverlayIfAllowed(WINDOW_IDS.AI_COPILOT, 'Medical AI Copilot', () => setIsAIOpen(true))}
       />
 
@@ -423,7 +424,7 @@ function AppContent() {
       )}
 
       {/* Main Workspace */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 min-h-0 min-w-0 flex overflow-hidden relative">
         {/* Navigation Menu Bar Drawer (Opens via F1) */}
         <Sidebar
           isOpen={isMenuOpen}
@@ -434,7 +435,7 @@ function AppContent() {
         />
 
         {/* Full-width Single Window */}
-        <main className={`flex-1 w-full ${currentTab === 'billing' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+        <main className={`flex-1 min-h-0 min-w-0 w-full ${currentTab === 'billing' ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}>
           {currentTab === 'billing' && (
             <ModuleAccessGate
               moduleId="billing"
