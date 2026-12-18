@@ -443,13 +443,14 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
       setSearchIndex(0);
       return;
     }
-    const filtered = medicines.filter(
-      (m) =>
-        m.name?.toLowerCase().includes(q) ||
-        m.genericName?.toLowerCase().includes(q) ||
-        m.barcode?.includes(q) ||
-        m.manufacturer?.toLowerCase().includes(q)
-    );
+    const filtered = medicines.filter((m) => {
+      const searchable = [
+        m.name, m.medicineId, m.genericName, m.brandName, m.composition,
+        m.strength, m.category, m.medicineType, m.barcode, m.manufacturer,
+        m.hsnCode, m.storageLocation, m.rack, m.shelfNumber
+      ].filter(Boolean).join(' ').toLowerCase();
+      return searchable.includes(q);
+    });
     setSearchResults(filtered.slice(0, 10));
     setSearchIndex(0);
   }, [searchQuery, medicines]);
@@ -1737,89 +1738,74 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
                 ) : (
                   searchResults.map((med, idx) => {
                     const today = new Date().toISOString().split('T')[0];
-                    const medBatches = batches.filter(
-                      (b) =>
-                        (b.medicineId === med.id || b.medicineId === med.medicineId) &&
-                        b.quantity > 0 &&
-                        (!b.expiryDate || b.expiryDate >= today)
+                    const medicineKeys = [med.id, med.medicineId, med._id].filter(Boolean).map(String);
+                    const medBatches = batches.filter((b) =>
+                      medicineKeys.includes(String(b.medicineId || '')) &&
+                      Number(b.quantity || 0) > 0 &&
+                      (!b.expiryDate || String(b.expiryDate).slice(0, 10) >= today)
                     );
                     medBatches.sort((a, b) => (a.expiryDate || '9999').localeCompare(b.expiryDate || '9999'));
-                    const fefoBatch = medBatches[0] || null;
-                    const isStockAvailable = medBatches.length > 0 || (med.totalStock || med.stock || 0) > 0;
+                    const fefoBatch = medBatches[0] || med.activeBatch || null;
+                    const stock = Number(med.totalStock ?? med.stock ?? med.availableStock ?? 0);
+                    const sellingPrice = Number(fefoBatch?.sellingPrice ?? med.sellingPrice ?? fefoBatch?.mrp ?? med.mrp ?? 0);
+                    const mrp = Number(fefoBatch?.mrp ?? med.mrp ?? sellingPrice);
+                    const isStockAvailable = medBatches.length > 0 || stock > 0;
                     const isSelected = idx === searchIndex;
+                    const expiry = fefoBatch?.expiryDate ? String(fefoBatch.expiryDate).slice(0, 10) : '';
                     return (
                       <div
-                        key={med.id || idx}
+                        key={med.id || med.medicineId || idx}
                         ref={(el) => (medicineRowRefs.current[idx] = el)}
-                        onClick={() => handleSelectMedicine(med)}
+                        onClick={() => handleSelectMedicine({ ...med, activeBatch: fefoBatch || med.activeBatch })}
                         onMouseEnter={() => setSearchIndex(idx)}
-                        className={`p-3 flex items-center justify-between cursor-pointer transition-colors duration-100 ${
-                          isSelected
-                            ? 'bg-emerald-50/90 border-l-4 border-emerald-600'
-                            : 'hover:bg-slate-50'
-                        } ${!isStockAvailable ? 'opacity-60 bg-slate-50' : ''}`}
+                        className={`p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 cursor-pointer transition-colors duration-100 ${
+                          isSelected ? 'bg-emerald-50/90 border-l-4 border-emerald-600' : 'hover:bg-slate-50'
+                        } ${!isStockAvailable ? 'opacity-70 bg-slate-50' : ''}`}
                       >
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-900 text-xs sm:text-sm">
-                              {med.name}
-                            </span>
-                            <span
-                              className={`text-[10px] font-semibold px-2 py-0.2 rounded-full border uppercase ${
-                                med.scheduleCategory === 'H1'
-                                  ? 'bg-amber-50 text-amber-700 border-amber-300'
-                                  : med.scheduleCategory === 'Rx'
-                                  ? 'bg-blue-50 text-blue-700 border-blue-300'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              }`}
-                            >
-                              {med.scheduleCategory || 'OTC'}
-                            </span>
-                            <span className="text-[11px] text-slate-500 font-mono flex items-center gap-1">
-                              <span>Rack:</span>
-                              <strong className="text-slate-800">{med.storageLocation || 'A1'}</strong>
-                            </span>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-slate-900 text-xs sm:text-sm">{med.name || 'Unnamed medicine'}</span>
+                            {med.medicineId && <span className="text-[10px] text-slate-500 font-mono">{med.medicineId}</span>}
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border uppercase ${
+                              med.scheduleCategory === 'H1' ? 'bg-amber-50 text-amber-700 border-amber-300' :
+                              med.scheduleCategory === 'Rx' ? 'bg-blue-50 text-blue-700 border-blue-300' :
+                              'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            }`}>{med.scheduleCategory || 'OTC'}</span>
+                            {med.prescriptionRequired && <span className="text-[10px] font-semibold text-rose-700">Prescription required</span>}
                           </div>
-                          <div className="text-[11px] text-slate-500 font-normal">
-                            {med.genericName} • <span className="text-slate-600 font-medium">{med.manufacturer || 'Standard'}</span>
+                          <div className="text-[11px] text-slate-600">
+                            {[med.genericName, med.brandName && `Brand: ${med.brandName}`, med.strength, med.composition].filter(Boolean).join(' • ') || 'Generic/composition details not provided'}
                           </div>
-                          {/* Batch & Expiry FEFO Details */}
-                          {fefoBatch ? (
-                            <div className="text-[10px] text-emerald-700 font-mono flex items-center gap-2 mt-0.5">
-                              <span className="bg-emerald-100/80 px-1.5 py-0.2 rounded border border-emerald-300 font-bold">
-                                Batch: {fefoBatch.batchNumber || 'BAT-01'}
-                              </span>
-                              <span>Exp: {fefoBatch.expiryDate || 'N/A'}</span>
-                              <span className="text-slate-400 font-sans">(FEFO Batch)</span>
-                            </div>
-                          ) : (
-                            <div className="text-[10px] text-slate-400 font-mono italic mt-0.5">
-                              No non-expired batch in stock
-                            </div>
-                          )}
+                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">
+                            {med.category && <span>Category: <b className="text-slate-700">{med.category}</b></span>}
+                            {med.manufacturer && <span>Manufacturer: <b className="text-slate-700">{med.manufacturer}</b></span>}
+                            {(med.packSize || med.unit) && <span>Pack: <b className="text-slate-700">{[med.packSize, med.unit].filter(Boolean).join(' / ')}</b></span>}
+                            {(med.storageLocation || med.rack || med.shelfNumber) && <span>Rack: <b className="text-slate-700">{[med.storageLocation || med.rack, med.shelfNumber].filter(Boolean).join(' / ')}</b></span>}
+                            {med.barcode && <span>Barcode: <b className="text-slate-700">{med.barcode}</b></span>}
+                            {med.hsnCode && <span>HSN: <b className="text-slate-700">{med.hsnCode}</b></span>}
+                            {med.gstRate != null && <span>GST: <b className="text-slate-700">{med.gstRate}%</b></span>}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+                            {fefoBatch ? (
+                              <>
+                                <span className="bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-200 font-bold">Batch: {fefoBatch.batchNumber || 'N/A'}</span>
+                                {expiry && <span className="text-slate-600">Expiry: {expiry}</span>}
+                                {fefoBatch.purchaseInvoiceNumber && <span className="text-slate-500">Invoice: {fefoBatch.purchaseInvoiceNumber}</span>}
+                                {fefoBatch.supplierName && <span className="text-slate-500">Supplier: {fefoBatch.supplierName}</span>}
+                                <span className="text-slate-500">Available batch qty: {Number(fefoBatch.quantity || 0)}</span>
+                              </>
+                            ) : <span className="text-rose-600">No non-expired batch with available quantity</span>}
+                          </div>
                         </div>
-
-                        <div className="flex items-center gap-4 text-right font-mono">
-                          <div>
-                            <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                              ₹{Number(med.sellingPrice || med.mrp || 0).toFixed(2)}
-                            </div>
-                            <div className="text-[10px] text-slate-400">
-                              MRP: ₹{Number(med.mrp || 0).toFixed(2)}
-                            </div>
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 sm:min-w-[125px] text-right">
+                          <div className="font-mono">
+                            <div className="font-extrabold text-slate-900 text-xs sm:text-sm">Selling: ₹{sellingPrice.toFixed(2)}</div>
+                            <div className="text-[10px] text-slate-500">MRP: ₹{mrp.toFixed(2)}</div>
+                            {fefoBatch?.purchasePrice != null && <div className="text-[10px] text-slate-400">Purchase: ₹{Number(fefoBatch.purchasePrice).toFixed(2)}</div>}
                           </div>
-
-                          <div>
-                            <span
-                              className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold border ${
-                                isStockAvailable
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                  : 'bg-rose-50 text-rose-800 border-rose-200'
-                              }`}
-                            >
-                              {med.totalStock || med.stock || 0} in stock
-                            </span>
-                          </div>
+                          <span className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                            isStockAvailable ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'
+                          }`}>{stock} in stock</span>
                         </div>
                       </div>
                     );
