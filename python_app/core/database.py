@@ -223,7 +223,7 @@ class JSONDatabase:
                 self.save()
             ModuleManagementEngine.initialize_tables(self)
 
-    def get_next_sequence(self, name: str) -> int:
+    def get_next_sequence(self, name: str, persist: bool = True) -> int:
         with self._lock:
             seqs = self._data['sequences']
             current = seqs.get(name, 0) + 1
@@ -248,7 +248,8 @@ class JSONDatabase:
                         except ValueError:
                             pass
             seqs[name] = current
-            self.save()
+            if persist:
+                self.save()
             return current
 
     # ==================== Medicines ====================
@@ -292,7 +293,7 @@ class JSONDatabase:
                     return med
             return None
 
-    def save_medicine(self, med: Medicine) -> Medicine:
+    def save_medicine(self, med: Medicine, persist: bool = True) -> Medicine:
         with self._lock:
             if not med.medicineId:
                 seq = self.get_next_sequence('medicines')
@@ -336,7 +337,8 @@ class JSONDatabase:
             if found and old_name and new_name and old_name != new_name:
                 self._cascade_medicine_name_update(target_ids, old_name, new_name, now_iso)
 
-            self.save()
+            if persist:
+                self.save()
             return med
 
     def _cascade_medicine_name_update(self, target_ids: set, old_name: str, new_name: str, now_iso: str):
@@ -507,7 +509,7 @@ class JSONDatabase:
         active = [b for b in batches if b.quantity > 0 and b.status == 'ACTIVE']
         return sorted(active, key=lambda b: b.expiryDate or '9999-99-99')
 
-    def save_batch(self, batch: MedicineBatch) -> MedicineBatch:
+    def save_batch(self, batch: MedicineBatch, persist: bool = True) -> MedicineBatch:
         with self._lock:
             if not batch.id:
                 batch.id = str(uuid.uuid4())
@@ -525,7 +527,8 @@ class JSONDatabase:
                     break
             if not found:
                 docs.append(batch.to_dict())
-            self.save()
+            if persist:
+                self.save()
             return batch
 
     def delete_batch(self, batch_id: str) -> bool:
