@@ -235,10 +235,10 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
     setActivePatientEntryMethodId(method.id);
     const flowToState = { existing: 'method_a', walk_in: 'method_b', new_patient: 'method_c' };
     setBillingMethod(flowToState[method.flow]);
-    setActiveDropdown(method.flow === 'existing' ? 'patient' : null);
-    if (method.flow === 'existing') {
-      custSearchRef.current?.focus();
-    } else if (method.flow === 'walk_in') {
+    // Selecting Existing Patient sets the mode only. Patient search opens
+    // only when the user clicks or focuses the patient search field.
+    setActiveDropdown(null);
+    if (method.flow === 'walk_in') {
       setCustomer(null);
       setBillPatientName('Walk-in Customer');
       setBillPatientPhone('');
@@ -285,11 +285,12 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
     setBillPatientAge('');
     setActiveDropdown(null);
     if (methodId === 'direct_billing') {
+      // Keep Existing Patient as the selected entry mode without opening
+      // the patient-search dropdown automatically.
       setBillingMethod('method_a');
       setBillPatientName('');
-      setActiveDropdown('patient');
+      setActiveDropdown(null);
       setBillingView('pos');
-      setTimeout(() => custSearchRef.current?.focus(), 80);
     } else if (methodId === 'patient_first') {
       setBillingMethod('method_c');
       setBillPatientName('');
