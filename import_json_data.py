@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Aarogyam Medical Billing & POS System
-JSON Data Import Tool: Imports Medicines, Batches, Customers, Bills, and Doctors from any JSON file.
+MongoDB Data Import Tool: Imports Medicines, Batches, Customers, Bills, and Doctors from any JSON file.
 Usage:
     python import_json_data.py [optional_path_to_json_file]
 """

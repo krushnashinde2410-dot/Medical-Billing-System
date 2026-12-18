@@ -1,4 +1,4 @@
-# JSON Database Engine directly interfacing with data/medical_shop_store.json
+# MongoDB-backed application database with JSON export/import support
 import os
 import json
 import uuid
