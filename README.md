@@ -172,7 +172,6 @@ Medical Billing System/
 ├── static/                     # Bundled React SPA served by FastAPI
 │   └── index.html
 ├── MongoDB Atlas              # Persistent application database
-│   └── medical_shop_store.json
 └── backups/                    # JSON export backups (not live database storage)
 ```
 

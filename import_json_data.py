@@ -10,11 +10,8 @@ import os
 import sys
 import json
 import uuid
-import shutil
 from datetime import datetime, timezone
 
-DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
-DB_FILE = os.path.join(DATA_DIR, "medical_shop_store.json")
 BACKUPS_DIR = os.path.join(os.path.dirname(__file__), "backups")
 
 def get_iso_now():
@@ -43,46 +40,40 @@ def parse_money_float(val):
         return 0.0
 
 def load_database():
-    os.makedirs(DATA_DIR, exist_ok=True)
-    if os.path.exists(DB_FILE):
-        try:
-            with open(DB_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-        except Exception as e:
-            print(f"[!] Warning: Could not read existing DB ({e}), creating fresh state.")
-            data = {"sequences": {}, "tables": {}}
-    else:
-        data = {"sequences": {}, "tables": {}}
+    """Load the current application data from MongoDB Atlas."""
+    from python_app.core.database import JSONDatabase
+    db = JSONDatabase()
+    db.load()
+    return {
+        "sequences": dict(db._data.get("sequences", {})),
+        "tables": {name: list(rows) for name, rows in db._data.get("tables", {}).items()},
+    }
 
-    data.setdefault("sequences", {})
-    data.setdefault("tables", {})
-    tables = data["tables"]
-    for t in [
-        "medicines", "medicine_batches", "sales", "customers",
-        "doctors", "suppliers", "purchases", "returns",
-        "users", "settings", "audit_logs", "inventory_transactions"
-    ]:
-        tables.setdefault(t, [])
-    return data
 
 def save_database(data):
+    """Safely snapshot the current store, then persist imported data to MongoDB."""
     os.makedirs(BACKUPS_DIR, exist_ok=True)
-    # Create safety backup first
-    if os.path.exists(DB_FILE):
-        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        backup_path = os.path.join(BACKUPS_DIR, f"backup_before_import_{ts}.json")
-        shutil.copy2(DB_FILE, backup_path)
-        print(f"[+] Created safety backup at: {backup_path}")
+    from python_app.core.database import JSONDatabase
+    from python_app.core.services import BackupService
 
-    temp_path = DB_FILE + ".tmp"
-    with open(temp_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-    os.replace(temp_path, DB_FILE)
-    print(f"[+] Saved updated database to: {DB_FILE}")
+    ok, result = BackupService.create_master_backup(
+        BACKUPS_DIR, "system", "JSON_IMPORT_TOOL", "PRE_IMPORT"
+    )
+    if not ok:
+        raise RuntimeError(f"Could not create pre-import safety backup: {result}")
+
+    db = JSONDatabase()
+    db._data = {
+        "sequences": data.get("sequences", {}),
+        "tables": data.get("tables", {}),
+    }
+    db.save()
+    db.load()
+    print(f"[+] Imported records saved to MongoDB database: {db.mongo_database_name}")
 
 def import_data(source_json_path):
     print("=" * 65)
-    print(" Aarogyam Medical Billing — JSON Data Importer")
+    print(" Aarogyam Medical Billing — MongoDB Data Importer")
     print("=" * 65)
     print(f"[*] Reading source file: {source_json_path}")
 
