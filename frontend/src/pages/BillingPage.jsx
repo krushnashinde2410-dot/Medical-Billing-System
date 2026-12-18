@@ -1700,9 +1700,9 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
           </div>
 
       {/* Main Split Workstation */}
-      <div className="flex-1 flex overflow-hidden relative z-0">
+      <div className="flex-1 flex max-sm:flex-col max-sm:overflow-y-auto overflow-hidden relative z-0">
         {/* Left Section (Search & Items Table Grid) */}
-        <div className="flex-1 flex flex-col p-3 lg:p-4 overflow-hidden space-y-2.5">
+        <div className="flex-1 max-sm:flex-none flex flex-col p-3 lg:p-4 max-sm:overflow-visible overflow-hidden space-y-2.5 min-w-0">
           {/* Medicine Search Bar */}
           <div ref={medicineSearchContainerRef} className="relative z-10">
             <div className="relative">
@@ -1830,8 +1830,8 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
           </div>
 
           {/* Cart Prescription Table with Full Keyboard Navigation */}
-          <div className="flex-1 bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden flex flex-col">
-            <div className="overflow-x-auto flex-1">
+          <div className="flex-1 max-sm:flex-none bg-white rounded-xl border border-slate-200 shadow-2xs max-sm:overflow-visible overflow-hidden flex flex-col">
+            <div className="overflow-x-auto flex-1 max-sm:flex-none">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px] sticky top-0 z-10 font-mono">
@@ -2054,7 +2054,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         </div>
 
         {/* Right Section (Order Summary & Settlement Dock) */}
-        <div className="w-76 xl:w-84 bg-white border-l border-slate-200/90 flex flex-col justify-between p-3.5 space-y-3 shadow-2xs shrink-0 overflow-y-auto">
+        <div className="w-76 xl:w-84 max-sm:w-full max-sm:border-l-0 max-sm:border-t max-sm:border-slate-200/90 bg-white border-l border-slate-200/90 flex flex-col justify-between p-3.5 space-y-3 shadow-2xs shrink-0 max-sm:overflow-visible overflow-y-auto">
           <div className="space-y-3 pr-0.5">
             <div className="border-b border-slate-100 pb-2 flex items-center justify-between">
               <h3 className="font-extrabold text-slate-900 text-sm tracking-tight flex items-center gap-1.5">
