@@ -378,7 +378,7 @@ def create_medicine(data: MedicineCreateOrUpdateRequest, current_user: Dict[str,
     db = get_db()
     
     # Auto-generate medicine ID
-    seq = db.get_next_sequence('medicines')
+    seq = db.get_next_sequence('medicines', persist=False)
     med_id_str = f"MED{seq:06d}"
 
     med = Medicine(
@@ -413,7 +413,7 @@ def create_medicine(data: MedicineCreateOrUpdateRequest, current_user: Dict[str,
         createdAt=get_iso_now(),
         updatedAt=get_iso_now()
     )
-    saved_med = db.save_medicine(med)
+    saved_med = db.save_medicine(med, persist=False)
 
     # Initial batch creation if provided
     batch_dict = None
@@ -442,7 +442,7 @@ def create_medicine(data: MedicineCreateOrUpdateRequest, current_user: Dict[str,
             supplierId=data.supplierId or "",
             status="ACTIVE"
         )
-        saved_batch = db.save_batch(batch)
+        saved_batch = db.save_batch(batch, persist=False)
         batch_dict = batch_to_dict(saved_batch)
 
         # Audit initial inventory transaction
@@ -463,8 +463,9 @@ def create_medicine(data: MedicineCreateOrUpdateRequest, current_user: Dict[str,
                 "timestamp": get_iso_now(),
                 "user": "Administrator"
             })
-            db.save()
+            # Persist medicine, batch, sequence, and audit record together below.
 
+    db.save()
     return {
         "success": True,
         "message": f"Medicine '{med.name}' catalogued successfully with ID {med.medicineId}",
