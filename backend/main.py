@@ -7,6 +7,7 @@ import os
 import sys
 import logging
 import traceback
+import time
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -78,6 +79,30 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Log end-to-end server time for every PDF endpoint. This separates slow PDF generation
+# from browser-side PDF display delays without changing the document contents.
+@app.middleware("http")
+async def log_pdf_request_timing(request: Request, call_next):
+    path = request.url.path
+    if "/pdf" not in path.lower() and not path.lower().endswith(".pdf"):
+        return await call_next(request)
+
+    started_at = time.perf_counter()
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+    finally:
+        duration_ms = round((time.perf_counter() - started_at) * 1000, 1)
+        logger.info(
+            "PDF_TIMING method=%s path=%s status=%s duration_ms=%s",
+            request.method,
+            path,
+            status_code,
+            duration_ms,
+        )
+
 # Include All API Routers
 app.include_router(auth_router)
 app.include_router(medicine_router)
@@ -102,9 +127,15 @@ app.include_router(form_router)
 
 @app.on_event("startup")
 def on_startup():
+    startup_started_at = time.perf_counter()
     try:
+        db_started_at = time.perf_counter()
         db = get_db()
         FormBuilderEngine.ensure_seeded(db)
+        logger.info(
+            "STARTUP_DB_SEED_TIMING duration_ms=%s",
+            round((time.perf_counter() - db_started_at) * 1000, 1),
+        )
     except Exception as e:
         logger.error(f"Failed to seed form builder: {e}")
     try:
@@ -117,6 +148,10 @@ def on_startup():
         start_in_process_scheduler()
     except Exception as e:
         logger.error(f"Failed to start backup scheduler daemon: {e}")
+    logger.info(
+        "STARTUP_COMPLETE_TIMING duration_ms=%s",
+        round((time.perf_counter() - startup_started_at) * 1000, 1),
+    )
 
 @app.get("/api/health", tags=["Health"])
 def health_check():
