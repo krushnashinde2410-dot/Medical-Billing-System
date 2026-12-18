@@ -1275,7 +1275,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
       {billingView === 'pos' && (
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* Top Station Header / Customer & Voucher Metadata Strip */}
-          <div className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 py-2.5 shrink-0 shadow-2xs space-y-2.5 relative z-30">
+          <div className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 py-2.5 shrink-0 shadow-2xs space-y-2.5 relative z-[100]">
             {activeOpeningMethod === 'patient_first' && billingMethod === 'method_a' && (
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 font-bold">
                 <UserCheck className="w-4 h-4 text-blue-600" />
@@ -1285,7 +1285,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
             {/* ── Patient Billing Methods & Information ── */}
             <div className="flex flex-wrap items-start gap-3">
               {/* Patient Selection Box */}
-              <div className="flex-1 min-w-[320px] max-w-[620px] bg-slate-50/80 p-2.5 rounded-2xl border border-slate-200 relative z-40">
+              <div className="flex-1 min-w-[320px] max-w-[620px] bg-slate-50/80 p-2.5 rounded-2xl border border-slate-200 relative z-[110]">
                 {/* Configurable Patient Billing Method Switcher */}
                 <div className="flex flex-wrap items-center gap-1 bg-slate-200/70 p-1 rounded-xl w-fit mb-2">
                   {patientEntryMethods.map((method, index) => {
@@ -1307,8 +1307,8 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
 
                 {/* METHOD A: SEARCH EXISTING REGISTERED PATIENT */}
                 {billingMethod === 'method_a' && (
-                  <div ref={patientSearchContainerRef} className="space-y-1.5 relative z-50">
-                    <div className="relative z-50">
+                  <div ref={patientSearchContainerRef} className="space-y-1.5 relative z-[120]">
+                    <div className="relative z-[120]">
                       <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${
                         customer
                           ? 'bg-emerald-50 border-emerald-300 ring-1 ring-emerald-200'
@@ -1360,7 +1360,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
 
                       {/* Dropdown Results */}
                       {activeDropdown === 'patient' && !customer && (
-                        <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-slate-200/90 max-h-64 overflow-y-auto z-50 animate-scale-in ring-1 ring-slate-900/10">
+                        <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-slate-200/90 max-h-64 overflow-y-auto z-[130] animate-scale-in ring-1 ring-slate-900/10">
                           {filteredCustomers.length === 0 ? (
                             <div className="px-4 py-4 text-xs text-slate-500 flex flex-col items-center gap-1.5 text-center">
                               <span className="font-bold text-slate-700">No Patients Found</span>
@@ -1700,11 +1700,11 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
           </div>
 
       {/* Main Split Workstation */}
-      <div className="flex-1 flex overflow-hidden relative z-10">
+      <div className="flex-1 flex overflow-hidden relative z-0">
         {/* Left Section (Search & Items Table Grid) */}
         <div className="flex-1 flex flex-col p-3 lg:p-4 overflow-hidden space-y-2.5">
           {/* Medicine Search Bar */}
-          <div ref={medicineSearchContainerRef} className="relative z-20">
+          <div ref={medicineSearchContainerRef} className="relative z-10">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
               <input
@@ -1726,7 +1726,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
 
             {/* Live Auto-Complete Search Results Dropdown with Arrow Navigation */}
             {activeDropdown === 'medicine' && searchQuery.trim().length > 0 && (
-              <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-slate-200 max-h-80 overflow-y-auto divide-y divide-slate-100 z-30 animate-scale-in ring-1 ring-slate-900/10">
+              <div className="absolute left-0 right-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-slate-200 max-h-80 overflow-y-auto divide-y divide-slate-100 z-20 animate-scale-in ring-1 ring-slate-900/10">
                 {searchResults.length === 0 ? (
                   <div className="p-4 text-center text-xs text-slate-500 bg-white rounded-xl">
                     <div className="font-bold text-slate-700">No Medicines Found</div>
