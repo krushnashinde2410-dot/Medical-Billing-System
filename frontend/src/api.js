@@ -133,16 +133,15 @@ async function openPdfDirect(endpoint, fallbackFilename = 'document.pdf') {
   const url = endpoint.startsWith('http') ? endpoint : `${BASE_URL}${endpoint}`;
   const headers = {};
   const token = getToken();
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
+  if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  // Open target tab synchronously on click so browser never blocks or delays after fetch
-  const pdfTab = window.open('', '_blank');
+  // Reserve a tab during the user click. If the browser blocks popups,
+  // fall back to a real file download instead of silently doing nothing.
+  const pdfTab = window.open('about:blank', '_blank');
   if (pdfTab && pdfTab.document) {
     try {
       pdfTab.document.title = 'Loading PDF...';
-      pdfTab.document.body.innerHTML = '<div style="font-family:system-ui,sans-serif;padding:24px;color:#334155;font-size:14px;">Opening PDF...</div>';
+      pdfTab.document.body.innerHTML = '<div style="font-family:system-ui,sans-serif;padding:24px;color:#334155;font-size:14px;">Preparing PDF...</div>';
     } catch {}
   }
 
@@ -154,23 +153,42 @@ async function openPdfDirect(endpoint, fallbackFilename = 'document.pdf') {
         const errData = await response.json();
         errMessage = errData.detail || errData.error || errData.message || errMessage;
       } catch {}
-      throw new Error(errMessage);
+      throw new Error(`PDF request failed (${response.status}): ${errMessage}`);
     }
 
     const blob = await response.blob();
-    const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+    const header = await blob.slice(0, 5).text();
+    if (header !== '%PDF-') {
+      throw new Error('The server response is not a valid PDF. Please refresh and try again.');
+    }
+
+    const pdfBlob = blob.type === 'application/pdf'
+      ? blob
+      : new Blob([blob], { type: 'application/pdf' });
     const blobUrl = URL.createObjectURL(pdfBlob);
 
     if (pdfTab && !pdfTab.closed) {
       pdfTab.location.replace(blobUrl);
     } else {
-      window.open(blobUrl, '_blank');
+      // Popups are blocked: download the PDF so the click still has a result.
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = fallbackFilename || 'document.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
     }
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 120000);
+    // Keep the object URL alive long enough for the browser PDF viewer to load it.
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 10 * 60 * 1000);
     return blobUrl;
   } catch (err) {
     if (pdfTab && !pdfTab.closed) {
-      try { pdfTab.close(); } catch {}
+      try {
+        pdfTab.document.title = 'PDF could not be opened';
+        pdfTab.document.body.innerHTML = '<div style="font-family:system-ui,sans-serif;padding:24px;color:#b91c1c;font-size:14px;">PDF could not be opened. Return to the app and try again.</div>';
+      } catch {
+        try { pdfTab.close(); } catch {}
+      }
     }
     throw err;
   }
