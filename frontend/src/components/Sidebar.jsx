@@ -135,20 +135,20 @@ export default function Sidebar({ isOpen, onClose, currentTab, currentSubTab, se
   return (
     <GlobalModalPortal>
       <div
-        className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm select-none"
-        style={{ margin: 0, top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh' }}
+        className="fixed inset-0 z-[9999] flex items-stretch justify-center bg-slate-900/60 backdrop-blur-sm select-none sm:items-center sm:p-5"
+        style={{ margin: 0, top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100dvh' }}
         onClick={onClose}
         onKeyDown={handleKeyDown}
       >
         <div
-          className="relative w-full max-w-xl bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] border border-slate-200"
+          className="relative flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl sm:h-auto sm:max-h-[88dvh] sm:max-w-xl sm:rounded-2xl sm:rounded-3xl"
           style={{
             boxShadow: '0 25px 70px -10px rgba(0,0,0,0.3), 0 0 0 1px rgba(0,0,0,0.06)'
           }}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Gradient Header Banner */}
-          <div className="bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 px-5 pt-5 pb-4">
+          <div className="shrink-0 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 px-4 pb-3 pt-[max(0.9rem,env(safe-area-inset-top))] sm:px-5 sm:pt-5 sm:pb-4">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-sm">
@@ -203,7 +203,7 @@ export default function Sidebar({ isOpen, onClose, currentTab, currentSubTab, se
           {/* Menu Items */}
           <div
             ref={listContainerRef}
-            className="flex-1 overflow-y-auto bg-gray-50/80 max-h-[55vh] no-scrollbar"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-gray-50/80 no-scrollbar sm:max-h-[55vh]"
           >
             {filteredItems.length === 0 ? (
               <div className="py-16 text-center space-y-2">
@@ -349,8 +349,8 @@ export default function Sidebar({ isOpen, onClose, currentTab, currentSubTab, se
           </div>
 
           {/* Footer */}
-          <div className="px-4 py-3 bg-white border-t border-gray-100 flex items-center justify-between">
-            <div className="flex items-center gap-3 text-[11px] text-slate-400">
+          <div className="shrink-0 border-t border-gray-100 bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-4 sm:py-3 flex items-center justify-between gap-2">
+            <div className="hidden sm:flex items-center gap-3 text-[11px] text-slate-400">
               <span className="flex items-center gap-1">
                 <kbd className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-500 font-mono text-[10px]">↑↓</kbd>
                 Navigate
