@@ -135,9 +135,11 @@ async function openPdfDirect(endpoint, fallbackFilename = 'document.pdf') {
   const token = getToken();
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  // Reserve a tab during the user click. If the browser blocks popups,
-  // fall back to a real file download instead of silently doing nothing.
+  // Open the viewer synchronously during the click. Never silently download PDFs.
   const pdfTab = window.open('about:blank', '_blank');
+  if (!pdfTab) {
+    throw new Error('Your browser blocked the PDF tab. Allow pop-ups for this site, then click PDF again.');
+  }
   if (pdfTab && pdfTab.document) {
     try {
       pdfTab.document.title = 'Loading PDF...';
@@ -170,13 +172,7 @@ async function openPdfDirect(endpoint, fallbackFilename = 'document.pdf') {
     if (pdfTab && !pdfTab.closed) {
       pdfTab.location.replace(blobUrl);
     } else {
-      // Popups are blocked: download the PDF so the click still has a result.
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = fallbackFilename || 'document.pdf';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      throw new Error('The PDF tab was closed before the document was ready. Please click PDF again.');
     }
     // Keep the object URL alive long enough for the browser PDF viewer to load it.
     setTimeout(() => URL.revokeObjectURL(blobUrl), 10 * 60 * 1000);
