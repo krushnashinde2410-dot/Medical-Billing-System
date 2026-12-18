@@ -41,7 +41,8 @@ class JSONDatabase:
         with self._lock:
             requested_backend = "json_test" if data_dir is not None else "mongodb"
             if getattr(self, "_initialized", False) and self.backend == requested_backend:
-                return
+                if requested_backend == "mongodb" or getattr(self, "data_dir", None) == data_dir:
+                    return
 
             self.backend = requested_backend
             self._user_index_sig = None
@@ -105,7 +106,7 @@ class JSONDatabase:
             else:
                 try:
                     meta = self._mongo_db["_app_meta"].find_one({"_id": "sequences"}) or {}
-                    tables = {}
+                    tables = {name: [] for name in (meta.get("tables", []) or [])}
                     for collection_name in self._mongo_db.list_collection_names():
                         if not collection_name.startswith("app_table_"):
                             continue
@@ -163,7 +164,11 @@ class JSONDatabase:
                             )
                     self._mongo_db["_app_meta"].replace_one(
                         {"_id": "sequences"},
-                        {"_id": "sequences", "values": self._data.get("sequences", {})},
+                        {
+                            "_id": "sequences",
+                            "values": self._data.get("sequences", {}),
+                            "tables": list(self._data.get("tables", {}).keys()),
+                        },
                         upsert=True,
                     )
                 except Exception as e:

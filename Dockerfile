@@ -33,7 +33,7 @@ COPY . .
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
 
 # Create runtime directories
-RUN mkdir -p /app/data /app/backups
+RUN mkdir -p /app/backups
 
 EXPOSE 10000
 
