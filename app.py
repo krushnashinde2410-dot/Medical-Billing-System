@@ -37,7 +37,7 @@ def main():
     print("=" * 70)
     print(f"   📡 Server URL:         {url}")
     print(f"   📖 API Documentation:  {url}/docs")
-    print(f"   💾 Database:           MongoDB Atlas ({os.environ.get("MONGODB_DATABASE", "aarogyam_medical_billing")})")
+    print(f"   💾 Database:           MongoDB Atlas ({os.environ.get('MONGODB_DATABASE', 'aarogyam_medical_billing')})")
     print(f"   ⚡ POS Engine:         Active (FEFO batch selector & Barcode scanner)")
     print("=" * 70)
 
