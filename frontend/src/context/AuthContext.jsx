@@ -9,7 +9,8 @@ export function AuthProvider({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getToken() && getCurrentUserFromStorage()));
   const [effectivePermissions, setEffectivePermissions] = useState({});
   const [billingOpeningPolicy, setBillingOpeningPolicy] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Render cached sessions immediately; unauthenticated users go straight to LoginPage.
+  const [loading, setLoading] = useState(false);
 
   const refreshBillingOpeningPolicy = useCallback(async () => {
     try {
@@ -19,88 +20,47 @@ export function AuthProvider({ children }) {
         return res.policy;
       }
     } catch (err) {
-      console.warn('Failed to load billing opening policy:', err.message);
-    }
-    return null;
-  }, []);
-
-  // Auto-login as Admin helper for default application workstation session
-  const autoLoginAsAdmin = useCallback(async () => {
-    try {
-      const res = await api.login('admin', 'admin123');
-      if (res.success && res.token) {
-        setToken(res.token);
-        setAuthToken(res.token);
-        const adminUser = res.user || {
-          username: 'admin',
-          fullName: 'System Administrator',
-          role: 'ADMIN',
-          isActive: true
-        };
-        setUser(adminUser);
-        setCurrentUserInStorage(adminUser);
-        setIsAuthenticated(true);
-        setEffectivePermissions(res.session?.assignedPermissions || {});
-        if (res.session?.billingOpening) {
-          setBillingOpeningPolicy(res.session.billingOpening);
-        } else {
-          await refreshBillingOpeningPolicy();
-        }
-        return true;
-      }
-    } catch (err) {
-      console.warn('Auto-admin login error:', err.message);
-    }
-    return false;
-  }, []);
-
-  // Validate active session against backend on load
+      console.warn(  // Validate a stored session in the background. Never auto-login with a hardcoded admin password.
   const validateSession = useCallback(async () => {
     const existingToken = getToken();
     if (!existingToken) {
-      // Default workstation session: Auto-authenticate as Admin
-      const autoOk = await autoLoginAsAdmin();
-      if (!autoOk) {
-        setUser(null);
-        setIsAuthenticated(false);
-        setEffectivePermissions({});
-        setBillingOpeningPolicy(null);
-      }
       setLoading(false);
       return;
     }
 
     try {
       const res = await api.getMyEffectivePermissions();
-      if (res.success && res.user) {
-        setUser(res.user);
-        setCurrentUserInStorage(res.user);
-        setIsAuthenticated(true);
-        setEffectivePermissions(res.effectivePermissions || {});
-        if (res.billingOpening) {
-          setBillingOpeningPolicy(res.billingOpening);
-        } else {
-          await refreshBillingOpeningPolicy();
-        }
-      } else {
+      if (!res.success || !res.user) {
         throw new Error('Session validation failed');
       }
-    } catch {
-      // If stored token expired or invalidated, fallback to default Admin session
-      const autoOk = await autoLoginAsAdmin();
-      if (!autoOk) {
-        setToken('');
-        setCurrentUserInStorage(null);
-        setAuthToken('');
-        setUser(null);
-        setIsAuthenticated(false);
-        setEffectivePermissions({});
-        setBillingOpeningPolicy(null);
+
+      setUser(res.user);
+      setCurrentUserInStorage(res.user);
+      setIsAuthenticated(true);
+      setEffectivePermissions(res.effectivePermissions || {});
+      if (res.billingOpening) {
+        setBillingOpeningPolicy(res.billingOpening);
+      } else {
+        // Do not block the application shell on this secondary settings request.
+        refreshBillingOpeningPolicy();
       }
+    } catch {
+      setToken('');
+      setCurrentUserInStorage(null);
+      setAuthToken('');
+      setUser(null);
+      setIsAuthenticated(false);
+      setEffectivePermissions({});
+      setBillingOpeningPolicy(null);
     } finally {
       setLoading(false);
     }
-  }, [autoLoginAsAdmin, refreshBillingOpeningPolicy]);
+  }, [refreshBillingOpeningPolicy]);
+
+  useEffect(() => {
+    validateSession();
+  }, [validateSession]);
+lingOpeningPolicy]);
 
   useEffect(() => {
     validateSession();
