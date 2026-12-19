@@ -359,8 +359,32 @@ export const MASTER_SHORTCUTS = [
     implemented: true
   },
   {
-    id: 'billing.change_qty',
+    id: 'billing.print_pdf',
     defaultKey: 'f4',
+    label: 'Save Bill and Open PDF',
+    description: 'Save the current bill and open its invoice PDF in a new tab',
+    category: 'POS Sales Billing',
+    context: 'billing',
+    moduleId: 'billing',
+    requiredAction: 'print',
+    allowInInput: true,
+    implemented: true
+  },
+  {
+    id: 'billing.open_sales_return',
+    defaultKey: 'shift+r',
+    label: 'Open Medicine Return',
+    description: 'Open patient sales-return workflow for a medicine return or exchange',
+    category: 'POS Sales Billing',
+    context: 'billing',
+    moduleId: 'sales_return',
+    requiredAction: 'add',
+    allowInInput: true,
+    implemented: true
+  },
+  {
+    id: 'billing.change_qty',
+    defaultKey: 'shift+f4',
     label: 'Change Item Quantity',
     description: 'Focus quantity input for the selected medicine row in cart',
     category: 'POS Sales Billing',
