@@ -1753,6 +1753,19 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
                     const isStockAvailable = medBatches.length > 0 || stock > 0;
                     const isSelected = idx === searchIndex;
                     const expiry = fefoBatch?.expiryDate ? String(fefoBatch.expiryDate).slice(0, 10) : '';
+                    const displayMedicineName = String(med.name || 'Unnamed medicine');
+                    const nameMatchIndex = searchQuery.trim()
+                      ? displayMedicineName.toLocaleLowerCase().indexOf(searchQuery.trim().toLocaleLowerCase())
+                      : -1;
+                    const highlightedMedicineName = nameMatchIndex >= 0 ? (
+                      <>
+                        {displayMedicineName.slice(0, nameMatchIndex)}
+                        <mark className="rounded bg-amber-200 px-0.5 text-emerald-950 font-extrabold not-italic">
+                          {displayMedicineName.slice(nameMatchIndex, nameMatchIndex + searchQuery.trim().length)}
+                        </mark>
+                        {displayMedicineName.slice(nameMatchIndex + searchQuery.trim().length)}
+                      </>
+                    ) : displayMedicineName;
                     return (
                       <div
                         key={med.id || med.medicineId || idx}
@@ -1765,7 +1778,9 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-bold text-slate-900 text-xs sm:text-sm">{med.name || 'Unnamed medicine'}</span>
+                            <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-1 text-sm sm:text-base font-extrabold tracking-tight text-emerald-950 ring-1 ring-emerald-200/80">
+                              {highlightedMedicineName}
+                            </span>
                             {med.medicineId && <span className="text-[10px] text-slate-500 font-mono">{med.medicineId}</span>}
                             <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border uppercase ${
                               med.scheduleCategory === 'H1' ? 'bg-amber-50 text-amber-700 border-amber-300' :
