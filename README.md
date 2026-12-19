@@ -7,7 +7,7 @@ A high-performance, full-stack pharmacy point-of-sale (POS) and inventory manage
 ## 🌟 Key Features
 
 1. **Lightning-Fast POS Billing (Keyboard-Driven)**:
-   - Complete global and workstation keyboard shortcut coverage — see [SHORTCUTS.md](file:///d:/Krushnajeet/Website/Medical%20Billing%20System/SHORTCUTS.md) for full guide.
+   - Complete global and workstation keyboard shortcut coverage — see [SHORTCUTS.md](SHORTCUTS.md) for full guide.
    - New Bill (`Ctrl+N`), Patient Search (`F2`), Medicine Search (`F3`), Change Quantity (`F4`), Apply Discount (`F5`), Payment Settlement (`F6`), Save Bill (`F8`), Save & Print (`F9`), Walk-in Billing (`Alt+W`), Add Row (`Alt+Insert`), Remove Row (`Alt+Delete`).
    - Centralized Keyboard Shortcuts Center accessible via `Ctrl+/` or `?`.
    - **FEFO (First Expiry, First Out)** automatic batch selection preventing dispensing of expired medicines.
@@ -91,8 +91,8 @@ A high-performance, full-stack pharmacy point-of-sale (POS) and inventory manage
 ## 🚀 Getting Started
 
 ### 1. Prerequisites
-- **Python 3.10+** (Python 3.14 recommended)
-- **Node.js 18+** (Optional, only needed if modifying React source files with Vite)
+- **Python 3.11+**
+- **Node.js 20+** (Optional, only needed if modifying React source files with Vite)
 
 ### 2. Install Dependencies
 ```bash
@@ -179,7 +179,7 @@ Medical Billing System/
 
 ## 🧪 Automated Testing
 
-The project includes 190 automated unit and integration tests covering all routes, business logic, form engines, access controls, and import/export pipelines:
+The project includes automated unit and integration tests covering business logic, routes, form engines, access controls, and import/export pipelines:
 
 ```bash
 # Run core and integration test suites (157 tests)
@@ -189,4 +189,4 @@ python -m unittest discover tests
 python -m unittest discover backend/tests
 ```
 
-All 190 tests execute with 100% pass rate (`OK`).
+Run the suites in your local environment and review the output for any failures before release.
