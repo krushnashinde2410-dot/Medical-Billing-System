@@ -33,6 +33,23 @@ export function setCurrentUserInStorage(user) {
 const _inFlightGets = new Map();
 const _readCache = new Map();
 
+function formatApiError(value) {
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    return value.map((item) => {
+      if (item && typeof item === 'object') {
+        const field = Array.isArray(item.loc) ? item.loc.filter((part) => part !== 'body').join('.') : '';
+        return [field, item.msg || item.message || JSON.stringify(item)].filter(Boolean).join(': ');
+      }
+      return String(item);
+    }).join('; ');
+  }
+  if (value && typeof value === 'object') {
+    return value.message || value.msg || value.detail || JSON.stringify(value);
+  }
+  return value == null ? '' : String(value);
+}
+
 function invalidateReadCache(prefix = '') {
   if (!prefix) {
     _readCache.clear();
@@ -92,7 +109,7 @@ async function request(endpoint, options = {}) {
     }
 
     if (!response.ok) {
-      const errMessage = (data && data.detail) || (data && data.error) || (data && data.message) || response.statusText;
+      const errMessage = formatApiError(data && (data.detail ?? data.error ?? data.message)) || response.statusText;
       const error = new Error(errMessage);
       error.status = response.status;
       error.data = data;
