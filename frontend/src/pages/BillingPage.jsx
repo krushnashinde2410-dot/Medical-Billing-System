@@ -1795,8 +1795,12 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
                             }`}>{med.scheduleCategory || 'OTC'}</span>
                             {med.prescriptionRequired && <span className="text-[10px] font-semibold text-rose-700">Prescription required</span>}
                           </div>
-                          <div className="text-[11px] text-slate-600">
-                            {[med.genericName, med.brandName && `Brand: ${med.brandName}`, med.strength, med.composition].filter(Boolean).join(' • ') || 'Generic/composition details not provided'}
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-700">
+                            {med.genericName && <span><strong className="font-bold text-slate-900">Generic:</strong> <strong className="font-extrabold text-slate-950">{med.genericName}</strong></span>}
+                            {med.brandName && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-950 ring-1 ring-amber-200"><strong className="font-extrabold">Brand:</strong> <strong className="font-black">{med.brandName}</strong></span>}
+                            {med.strength && <span><strong className="font-bold text-slate-900">Strength:</strong> <strong className="font-bold">{med.strength}</strong></span>}
+                            {med.composition && <span><strong className="font-bold text-slate-900">Composition:</strong> <strong className="font-bold">{med.composition}</strong></span>}
+                            {!med.genericName && !med.brandName && !med.strength && !med.composition && <span className="text-slate-500">Generic/composition details not provided</span>}
                           </div>
                           <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">
                             {med.category && <span>Category: <b className="text-slate-700">{med.category}</b></span>}
