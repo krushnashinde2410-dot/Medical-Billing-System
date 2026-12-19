@@ -182,7 +182,7 @@ class TestKeyboardShortcutSystem(unittest.TestCase):
         self.assertIn("handleMedicineSearchKeyDown", content, "Must implement handleMedicineSearchKeyDown")
         self.assertIn("handleSelectMedicine", content, "Must implement handleSelectMedicine")
         # Expiry date FEFO filtering
-        self.assertIn("(!b.expiryDate || b.expiryDate >= today)", content, "FEFO must filter out expired batches")
+        self.assertIn("(!b.expiryDate || String(b.expiryDate).slice(0, 10) >= today)", content, "FEFO must filter out expired batches")
         # Auto-focus quantity input after medicine selection
         self.assertIn("qtyInputRefs.current[newIdx].focus()", content, "Must auto-focus quantity input for zero-latency editing")
 
@@ -218,8 +218,9 @@ class TestKeyboardShortcutSystem(unittest.TestCase):
             content = f.read()
 
         # Top Station Header must have higher z-index than the main workstation
-        self.assertIn("relative z-30", content, "Top Station Header must create relative z-30 stacking context")
-        self.assertIn("relative z-10", content, "Main Split Workstation must have lower z-index than header")
+        self.assertIn("relative z-[100]", content, "Top Station Header must stack above the billing work area")
+        self.assertIn("relative z-0", content, "Main Split Workstation must remain below the header")
+        self.assertIn("relative z-10", content, "Medicine search container must create its local stacking context")
         self.assertIn("z-50 animate-scale-in", content, "Patient search dropdown must have high z-50 level")
 
 
