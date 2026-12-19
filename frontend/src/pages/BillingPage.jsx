@@ -862,6 +862,20 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         searchInputRef.current?.focus();
         searchInputRef.current?.select();
       },
+      'billing.print_pdf': () => {
+        if (cartItems.length > 0 && !loadingCheckout && !isCheckoutModalOpen) {
+          posSound.playClick();
+          setActiveDropdown(null);
+          setAutoPrint(true);
+          handleQuickCashCheckout();
+        }
+      },
+      'billing.open_sales_return': () => {
+        if (typeof onOpenReturns === 'function') {
+          posSound.playClick();
+          onOpenReturns('partial_bill_return', '');
+        }
+      },
       'billing.change_qty': () => {
         if (cartItems.length > 0) {
           posSound.playClick();
