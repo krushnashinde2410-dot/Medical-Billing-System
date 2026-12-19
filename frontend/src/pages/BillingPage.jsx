@@ -445,9 +445,10 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
     }
     const filtered = medicines.filter((m) => {
       const searchable = [
-        m.name, m.medicineId, m.genericName, m.brandName, m.composition,
-        m.strength, m.category, m.medicineType, m.barcode, m.manufacturer,
-        m.hsnCode, m.storageLocation, m.rack, m.shelfNumber
+        m.name, m.medicineName, m.productName, m.itemName, m.medicineId,
+        m.genericName, m.brandName, m.composition, m.strength, m.category,
+        m.medicineType, m.barcode, m.manufacturer, m.hsnCode,
+        m.storageLocation, m.rack, m.shelfNumber
       ].filter(Boolean).join(' ').toLowerCase();
       return searchable.includes(q);
     });
@@ -1753,9 +1754,14 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
                     const isStockAvailable = medBatches.length > 0 || stock > 0;
                     const isSelected = idx === searchIndex;
                     const expiry = fefoBatch?.expiryDate ? String(fefoBatch.expiryDate).slice(0, 10) : '';
-                    const displayMedicineName = String(med.name || 'Unnamed medicine');
-                    const nameMatchIndex = searchQuery.trim()
-                      ? displayMedicineName.toLocaleLowerCase().indexOf(searchQuery.trim().toLocaleLowerCase())
+                    const displayMedicineName = String(
+                      med.medicineName || med.name || med.productName || med.itemName ||
+                      med.brandName || med.genericName || 'Unnamed medicine'
+                    ).trim();
+                    const normalizedDisplayName = displayMedicineName.toLocaleLowerCase();
+                    const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase();
+                    const nameMatchIndex = normalizedSearchQuery
+                      ? normalizedDisplayName.indexOf(normalizedSearchQuery)
                       : -1;
                     const highlightedMedicineName = nameMatchIndex >= 0 ? (
                       <>
@@ -1778,7 +1784,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-1 text-sm sm:text-base font-extrabold tracking-tight text-emerald-950 ring-1 ring-emerald-200/80">
+                            <span className="block min-w-0 max-w-full rounded-md bg-emerald-50 px-2.5 py-1.5 text-base sm:text-lg font-black leading-snug tracking-normal text-emerald-950 ring-1 ring-emerald-300 break-words whitespace-normal">
                               {highlightedMedicineName}
                             </span>
                             {med.medicineId && <span className="text-[10px] text-slate-500 font-mono">{med.medicineId}</span>}
