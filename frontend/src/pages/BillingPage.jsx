@@ -625,7 +625,7 @@ export default function BillingPage({ onOpenMenu, onOpenHeldBills, onSelectSaleF
         customerPhone: billPatientPhone || customer?.mobile || '',
         customerAddress: billPatientAddress || customer?.address || '',
         patientGender: billPatientGender || customer?.gender || 'Male',
-        patientAge: billPatientAge || customer?.age || '',
+        patientAge: (() => { const age = Number(billPatientAge || customer?.age); return Number.isFinite(age) && age >= 0 ? Math.trunc(age) : 0; })(),
         prescriptionRef: prescriptionRef || '',
         pharmacistName: pharmacist,
         doctorName: doctor?.name ? `Dr. ${doctor.name}` : (doctor || 'Dr. Self / Counter Sale'),
