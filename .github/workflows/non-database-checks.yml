@@ -34,6 +34,6 @@ jobs:
         with:
           python-version: '3.11'
       - name: Compile Python source
-        run: python -m compileall -q app.py backend python_app
+        run: python -m compileall -q app.py backend python_app scripts
       - name: Run source-only keyboard shortcut tests
         run: python -m unittest discover -s tests -p 'test_keyboard_shortcuts.py' -v
