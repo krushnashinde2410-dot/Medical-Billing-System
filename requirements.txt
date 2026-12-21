@@ -8,5 +8,7 @@ requests>=2.31.0
 python-multipart>=0.0.9
 openpyxl>=3.1.5
 reportlab>=4.2.5
+psycopg[binary]>=3.2.5
+# Kept only for the one-time MongoDB-to-PostgreSQL migration utility
 pymongo>=4.10.1
 python-dotenv>=1.0.1
