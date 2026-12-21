@@ -1,4 +1,4 @@
-# MongoDB-backed application database with JSON export/import support
+# PostgreSQL-backed application database with JSON export/import support
 import os
 import json
 import uuid
@@ -20,12 +20,11 @@ def get_iso_now() -> str:
 
 class JSONDatabase:
     """
-    MongoDB-backed application store.
+    PostgreSQL-backed application store.
 
-    The existing JSON-shaped in-memory interface is intentionally preserved so
-    existing domain methods and API routes continue to work. Production uses
-    MongoDB collections; passing data_dir explicitly is reserved for isolated
-    legacy unit-test fixtures only.
+    The JSON-shaped in-memory interface is retained to avoid changing domain
+    methods and API routes. Passing data_dir explicitly keeps isolated JSON
+    fixtures available to the existing unit tests.
     """
     _instance = None
     _lock = threading.RLock()
@@ -39,9 +38,9 @@ class JSONDatabase:
 
     def __init__(self, data_dir: Optional[str] = None):
         with self._lock:
-            requested_backend = "json_test" if data_dir is not None else "mongodb"
+            requested_backend = "json_test" if data_dir is not None else "postgresql"
             if getattr(self, "_initialized", False) and self.backend == requested_backend:
-                if requested_backend == "mongodb" or getattr(self, "data_dir", None) == data_dir:
+                if requested_backend == "postgresql" or getattr(self, "data_dir", None) == data_dir:
                     return
 
             self.backend = requested_backend
@@ -57,28 +56,48 @@ class JSONDatabase:
                 self._last_stat = None
                 self.load()
             else:
-                uri = os.environ.get("MONGODB_URI", "").strip()
-                if not uri:
+                database_url = os.environ.get("DATABASE_URL", "").strip()
+                if not database_url:
                     raise RuntimeError(
-                        "MONGODB_URI is required. Configure it in your environment; "
-                        "the application will not silently fall back to local JSON storage."
+                        "DATABASE_URL is required for PostgreSQL. Configure it in your environment; "
+                        "the application will not silently fall back to local JSON or MongoDB storage."
                     )
-                from pymongo import MongoClient
-                self.mongo_database_name = os.environ.get(
-                    "MONGODB_DATABASE", "aarogyam_medical_billing"
-                ).strip() or "aarogyam_medical_billing"
-                timeout_ms = int(os.environ.get("MONGODB_CONNECT_TIMEOUT_MS", "10000"))
-                self._mongo_loaded = False
-                self._mongo_client = MongoClient(
-                    uri,
-                    serverSelectionTimeoutMS=timeout_ms,
-                    connectTimeoutMS=timeout_ms,
-                    appname="AarogyamMedicalBilling",
-                    retryWrites=True,
-                )
-                self._mongo_client.admin.command("ping")
-                self._mongo_db = self._mongo_client[self.mongo_database_name]
-                self.db_file = None
+                try:
+                    import psycopg
+                    self._pg_jsonb = __import__("psycopg.types.json", fromlist=["Jsonb"]).Jsonb
+                    timeout_seconds = int(os.environ.get("DATABASE_CONNECT_TIMEOUT_SECONDS", "10"))
+                    self._pg_conn = psycopg.connect(
+                        database_url,
+                        connect_timeout=timeout_seconds,
+                        application_name="AarogyamMedicalBilling",
+                    )
+                    self._postgres_loaded = False
+                    self.db_file = None
+                    with self._pg_conn.cursor() as cursor:
+                        cursor.execute(
+                            """
+                            CREATE TABLE IF NOT EXISTS app_data_rows (
+                                table_name TEXT NOT NULL,
+                                row_index INTEGER NOT NULL,
+                                payload JSONB NOT NULL,
+                                PRIMARY KEY (table_name, row_index)
+                            )
+                            """
+                        )
+                        cursor.execute(
+                            """
+                            CREATE TABLE IF NOT EXISTS app_meta (
+                                meta_key TEXT PRIMARY KEY,
+                                payload JSONB NOT NULL
+                            )
+                            """
+                        )
+                    self._pg_conn.commit()
+                    with self._pg_conn.cursor() as cursor:
+                        cursor.execute("SELECT 1")
+                    self._pg_conn.commit()
+                except Exception as exc:
+                    raise RuntimeError(f"PostgreSQL connection or schema initialization failed: {exc}") from exc
                 self.load()
 
             self._ensure_defaults()
@@ -86,7 +105,7 @@ class JSONDatabase:
 
     def load(self, force: bool = False):
         with self._lock:
-            if self.backend == "mongodb" and getattr(self, "_mongo_loaded", False) and not force:
+            if self.backend == "postgresql" and getattr(self, "_postgres_loaded", False) and not force:
                 return
             if self.backend == "json_test":
                 if os.path.exists(self.db_file):
@@ -98,30 +117,39 @@ class JSONDatabase:
                         with open(self.db_file, "r", encoding="utf-8") as f:
                             self._data = json.load(f)
                         self._last_stat = sig
-                    except Exception as e:
-                        raise RuntimeError(f"Unable to read test database fixture: {e}") from e
+                    except Exception as exc:
+                        raise RuntimeError(f"Unable to read test database fixture: {exc}") from exc
                 else:
                     self._data = {"sequences": {}, "tables": {}}
                     self._last_stat = None
             else:
                 try:
-                    meta = self._mongo_db["_app_meta"].find_one({"_id": "sequences"}) or {}
-                    tables = {name: [] for name in (meta.get("tables", []) or [])}
-                    for collection_name in self._mongo_db.list_collection_names():
-                        if not collection_name.startswith("app_table_"):
-                            continue
-                        table_name = collection_name[len("app_table_"):]
-                        tables[table_name] = [
-                            item.get("payload", {})
-                            for item in self._mongo_db[collection_name].find({}, {"payload": 1})
-                        ]
+                    with self._pg_conn.cursor() as cursor:
+                        cursor.execute(
+                            "SELECT payload FROM app_meta WHERE meta_key = %s",
+                            ("sequences",),
+                        )
+                        meta_row = cursor.fetchone()
+                        meta = meta_row[0] if meta_row else {}
+                        tables = {name: [] for name in (meta.get("tables", []) or [])}
+                        cursor.execute(
+                            """
+                            SELECT table_name, payload
+                            FROM app_data_rows
+                            ORDER BY table_name, row_index
+                            """
+                        )
+                        for table_name, payload in cursor.fetchall():
+                            tables.setdefault(table_name, []).append(payload)
                     self._data = {
                         "sequences": meta.get("values", {}) or {},
                         "tables": tables,
                     }
-                    self._mongo_loaded = True
-                except Exception as e:
-                    raise RuntimeError(f"MongoDB read failed: {e}") from e
+                    self._pg_conn.commit()
+                    self._postgres_loaded = True
+                except Exception as exc:
+                    self._pg_conn.rollback()
+                    raise RuntimeError(f"PostgreSQL read failed: {exc}") from exc
 
             self._data.setdefault("tables", {})
             self._data.setdefault("sequences", {})
@@ -153,28 +181,36 @@ class JSONDatabase:
                             pass
             else:
                 try:
-                    for table_name, rows in self._data.get("tables", {}).items():
-                        safe_name = "".join(ch if ch.isalnum() or ch == "_" else "_" for ch in table_name)
-                        collection = self._mongo_db[f"app_table_{safe_name}"]
-                        collection.delete_many({})
-                        if rows:
-                            collection.insert_many(
-                                [{"payload": row} for row in rows],
-                                ordered=True,
+                    with self._pg_conn.transaction():
+                        with self._pg_conn.cursor() as cursor:
+                            cursor.execute("DELETE FROM app_data_rows")
+                            for table_name, rows in self._data.get("tables", {}).items():
+                                for row_index, row in enumerate(rows):
+                                    cursor.execute(
+                                        """
+                                        INSERT INTO app_data_rows (table_name, row_index, payload)
+                                        VALUES (%s, %s, %s)
+                                        """,
+                                        (table_name, row_index, self._pg_jsonb(row)),
+                                    )
+                            cursor.execute(
+                                """
+                                INSERT INTO app_meta (meta_key, payload)
+                                VALUES (%s, %s)
+                                ON CONFLICT (meta_key) DO UPDATE SET payload = EXCLUDED.payload
+                                """,
+                                (
+                                    "sequences",
+                                    self._pg_jsonb({
+                                        "values": self._data.get("sequences", {}),
+                                        "tables": list(self._data.get("tables", {}).keys()),
+                                    }),
+                                ),
                             )
-                    self._mongo_db["_app_meta"].replace_one(
-                        {"_id": "sequences"},
-                        {
-                            "_id": "sequences",
-                            "values": self._data.get("sequences", {}),
-                            "tables": list(self._data.get("tables", {}).keys()),
-                        },
-                        upsert=True,
-                    )
-                except Exception as e:
-                    raise RuntimeError(f"MongoDB write failed: {e}") from e
-            if self.backend == "mongodb":
-                self._mongo_loaded = True
+                    self._postgres_loaded = True
+                except Exception as exc:
+                    self._pg_conn.rollback()
+                    raise RuntimeError(f"PostgreSQL write failed: {exc}") from exc
             self._user_index_sig = None
 
     def _ensure_defaults(self):
